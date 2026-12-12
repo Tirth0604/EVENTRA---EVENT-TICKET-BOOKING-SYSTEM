@@ -2,8 +2,16 @@ import { z } from 'zod';
 import { paginationSchema } from '../../utils/pagination.js';
 
 export const CATEGORIES = [
-  'CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'MUSIC',
-  'TECHNOLOGY', 'WORKSHOP', 'FESTIVAL', 'COMEDY', 'ART_CULTURE',
+  'CONCERT',
+  'CONFERENCE',
+  'SPORTS',
+  'THEATRE',
+  'MUSIC',
+  'TECHNOLOGY',
+  'WORKSHOP',
+  'FESTIVAL',
+  'COMEDY',
+  'ART_CULTURE',
 ] as const;
 
 export const LIMITS = {
@@ -13,11 +21,15 @@ export const LIMITS = {
 } as const;
 
 const int = (label: string) =>
-  z.number({ required_error: `${label} is required.`, invalid_type_error: `${label} must be a number.` })
+  z
+    .number({
+      error: (i) =>
+        i.input === undefined ? `${label} is required.` : `${label} must be a number.`,
+    })
     .int(`${label} must be a whole number.`);
 
 export const eventCodeSchema = z
-  .string({ required_error: 'Event code is required.' })
+  .string({ error: (i) => (i.input === undefined ? 'Event code is required.' : undefined) })
   .trim()
   .toUpperCase()
   .regex(/^[A-Z0-9][A-Z0-9-]{2,19}$/, 'Event code must be 3–20 letters, digits or dashes.');
@@ -31,14 +43,27 @@ const imageUrlSchema = z
 
 export const eventFields = {
   eventCode: eventCodeSchema,
-  name: z.string({ required_error: 'Event name is required.' }).trim().min(3, 'Event name must be at least 3 characters.').max(120),
-  venue: z.string({ required_error: 'Venue is required.' }).trim().min(2, 'Venue is required.').max(160),
-  category: z.enum(CATEGORIES, { errorMap: () => ({ message: `Category must be one of ${CATEGORIES.join(', ')}.` }) }),
+  name: z
+    .string({ error: (i) => (i.input === undefined ? 'Event name is required.' : undefined) })
+    .trim()
+    .min(3, 'Event name must be at least 3 characters.')
+    .max(120),
+  venue: z
+    .string({ error: (i) => (i.input === undefined ? 'Venue is required.' : undefined) })
+    .trim()
+    .min(2, 'Venue is required.')
+    .max(160),
+  category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }),
   startsAt: z
-    .string({ required_error: 'Date and time are required.' })
-    .datetime({ offset: true, message: 'Date and time must be ISO 8601 with a timezone, e.g. 2026-12-31T19:30:00+05:30.' })
+    .string({ error: (i) => (i.input === undefined ? 'Date and time are required.' : undefined) })
+    .datetime({
+      offset: true,
+      message: 'Date and time must be ISO 8601 with a timezone, e.g. 2026-12-31T19:30:00+05:30.',
+    })
     .transform((s) => new Date(s)),
-  ticketPrice: int('Ticket price').min(0, 'Ticket price cannot be negative.').max(LIMITS.maxTicketPrice, 'Ticket price is too high.'),
+  ticketPrice: int('Ticket price')
+    .min(0, 'Ticket price cannot be negative.')
+    .max(LIMITS.maxTicketPrice, 'Ticket price is too high.'),
   description: z.string().trim().max(5000).optional().nullable(),
   imageUrl: imageUrlSchema.optional().nullable(),
 };
@@ -46,7 +71,9 @@ export const eventFields = {
 export const createEventSchema = z
   .object({
     ...eventFields,
-    totalSeats: int('Seats').min(1, 'An event needs at least one seat.').max(LIMITS.maxSeatsPerEvent, `At most ${LIMITS.maxSeatsPerEvent} seats.`),
+    totalSeats: int('Seats')
+      .min(1, 'An event needs at least one seat.')
+      .max(LIMITS.maxSeatsPerEvent, `At most ${LIMITS.maxSeatsPerEvent} seats.`),
   })
   .strict();
 
@@ -67,7 +94,10 @@ function dateParam(edge: 'start' | 'end') {
     blankToUndefined,
     z
       .string()
-      .refine((s) => DATE_ONLY.test(s) || !Number.isNaN(Date.parse(s)) && /T/.test(s), 'Use YYYY-MM-DD or an ISO 8601 timestamp.')
+      .refine(
+        (s) => DATE_ONLY.test(s) || (!Number.isNaN(Date.parse(s)) && /T/.test(s)),
+        'Use YYYY-MM-DD or an ISO 8601 timestamp.',
+      )
       .transform((s) => {
         if (!DATE_ONLY.test(s)) return { value: new Date(s), exclusive: false };
         const dayStart = new Date(`${s}T00:00:00${IST_OFFSET}`);
@@ -80,7 +110,14 @@ function dateParam(edge: 'start' | 'end') {
 }
 
 const text = z.preprocess(blankToUndefined, z.string().trim().max(100).optional());
-const price = z.preprocess(blankToUndefined, z.coerce.number().int('Price must be a whole number of paise.').min(0, 'Price cannot be negative.').optional());
+const price = z.preprocess(
+  blankToUndefined,
+  z.coerce
+    .number()
+    .int('Price must be a whole number of paise.')
+    .min(0, 'Price cannot be negative.')
+    .optional(),
+);
 
 export const SORT_FIELDS = ['startsAt', 'ticketPrice', 'name', 'seatsAvailable'] as const;
 
@@ -94,26 +131,39 @@ export const searchEventsSchema = z
     /** true = hide sold-out events. */
     available: z.preprocess(
       blankToUndefined,
-      z.enum(['true', 'false'], { errorMap: () => ({ message: 'available must be true or false.' }) }).transform((v) => v === 'true').optional(),
+      z
+        .enum(['true', 'false'], { error: 'available must be true or false.' })
+        .transform((v) => v === 'true')
+        .optional(),
     ),
     category: z.preprocess(
       (v) => (typeof blankToUndefined(v) === 'string' ? String(v).toUpperCase() : undefined),
-      z.enum(CATEGORIES, { errorMap: () => ({ message: 'Unsupported category.' }) }).optional(),
+      z.enum(CATEGORIES, { error: 'Unsupported category.' }).optional(),
     ),
     startDate: dateParam('start'),
     endDate: dateParam('end'),
     minPrice: price,
     maxPrice: price,
-    sortBy: z.enum(SORT_FIELDS, { errorMap: () => ({ message: `sortBy must be one of ${SORT_FIELDS.join(', ')}.` }) }).default('startsAt'),
+    sortBy: z
+      .enum(SORT_FIELDS, { error: `sortBy must be one of ${SORT_FIELDS.join(', ')}.` })
+      .default('startsAt'),
     sortOrder: z.enum(['asc', 'desc']).default('asc'),
     ...paginationSchema,
   })
   .superRefine((v, ctx) => {
     if (v.startDate && v.endDate && v.startDate.value.getTime() > v.endDate.value.getTime()) {
-      ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'End date must be on or after the start date.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endDate'],
+        message: 'End date must be on or after the start date.',
+      });
     }
     if (v.minPrice !== undefined && v.maxPrice !== undefined && v.minPrice > v.maxPrice) {
-      ctx.addIssue({ code: 'custom', path: ['maxPrice'], message: 'Maximum price must be greater than or equal to minimum price.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['maxPrice'],
+        message: 'Maximum price must be greater than or equal to minimum price.',
+      });
     }
   });
 
@@ -122,17 +172,25 @@ export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
 export const eventIdSchema = z.object({ id: z.string() });
 
 export const updateEventSchema = z
-  .object({
-    eventCode: eventFields.eventCode.optional(),
-    name: eventFields.name.optional(),
-    venue: eventFields.venue.optional(),
-    category: eventFields.category.optional(),
-    startsAt: eventFields.startsAt.optional(),
-    ticketPrice: eventFields.ticketPrice.optional(),
-    description: eventFields.description,
-    imageUrl: eventFields.imageUrl,
-  })
-  .strict('Seat inventory cannot be edited here. Use the add-seats action instead.')
+  .object(
+    {
+      eventCode: eventFields.eventCode.optional(),
+      name: eventFields.name.optional(),
+      venue: eventFields.venue.optional(),
+      category: eventFields.category.optional(),
+      startsAt: eventFields.startsAt.optional(),
+      ticketPrice: eventFields.ticketPrice.optional(),
+      description: eventFields.description,
+      imageUrl: eventFields.imageUrl,
+    },
+    {
+      error: (i) =>
+        i.code === 'unrecognized_keys'
+          ? 'Seat inventory cannot be edited here. Use the add-seats action instead.'
+          : undefined,
+    },
+  )
+  .strict()
   .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to update.');
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
@@ -141,7 +199,7 @@ const SEAT_MESSAGE = `Seats must be a whole number between 1 and ${LIMITS.maxSea
 export const addSeatsSchema = z
   .object({
     seats: z
-      .number({ required_error: SEAT_MESSAGE, invalid_type_error: SEAT_MESSAGE })
+      .number({ error: (i) => (i.input === undefined ? SEAT_MESSAGE : SEAT_MESSAGE) })
       .int(SEAT_MESSAGE)
       .min(1, SEAT_MESSAGE)
       .max(LIMITS.maxSeatsPerEvent, SEAT_MESSAGE),

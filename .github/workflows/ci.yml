@@ -38,6 +38,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - name: Dependency audit (runtime dependencies, high and above)
+        run: npm audit --omit=dev --audit-level=high
       - run: npx -w backend prisma generate
       - run: npx prettier --check "backend/src/**/*.ts" "frontend/src/**/*.{ts,tsx}"
         continue-on-error: true # formatting is advisory

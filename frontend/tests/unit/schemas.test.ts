@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loginSchema, registerSchema } from '@/schemas/auth';
 import { eventFormSchema } from '@/schemas/event';
 
-const issues = (r: { success: boolean; error?: { issues: { path: (string | number)[]; message: string }[] } }) =>
-  Object.fromEntries((r.error?.issues ?? []).map((i) => [i.path.join('.'), i.message]));
+const issues = (r: { success: boolean; error?: { issues: readonly { path: readonly PropertyKey[]; message: string }[] } }) =>
+  Object.fromEntries((r.error?.issues ?? []).map((i) => [i.path.map(String).join('.'), i.message]));
 
 describe('auth form schemas', () => {
   it('requires a valid email and a password to log in', () => {

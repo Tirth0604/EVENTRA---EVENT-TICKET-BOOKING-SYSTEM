@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField, TextArea, TextField } from '@/components/ui/field';
 import { EmptyState, Skeleton, StatusTag } from '@/components/ui/misc';
 import { CATEGORIES, CATEGORY_LABEL, isoToIstLocal, paiseToRupees, rupeesToPaise } from '@/lib/format';
-import { eventFormSchema, type EventFormValues } from '@/schemas/event';
+import { eventFormSchema, type EventFormInput, type EventFormValues } from '@/schemas/event';
 import type { Category, EventItem } from '@/types/api';
 import { AddSeatsDialog, DeleteEventDialog } from './AdminEventsPage';
 
@@ -24,8 +24,8 @@ export default function AdminEventFormPage() {
   return <EventForm event={q.data.event} />;
 }
 
-function toDefaults(e?: EventItem): Partial<EventFormValues> {
-  if (!e) return { category: 'CONCERT', ticketPrice: 499, totalSeats: 100, description: '', imageUrl: '' } as Partial<EventFormValues>;
+function toDefaults(e?: EventItem): Partial<EventFormInput> {
+  if (!e) return { category: 'CONCERT', ticketPrice: 499, totalSeats: 100, description: '', imageUrl: '' } as Partial<EventFormInput>;
   const local = isoToIstLocal(e.startsAt);
   return {
     eventCode: e.eventCode, name: e.name, venue: e.venue, category: e.category,
@@ -42,7 +42,7 @@ function EventForm({ event }: { event?: EventItem }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const {
     register, handleSubmit, setError, control, formState: { errors, isSubmitting, isDirty },
-  } = useForm<EventFormValues>({ resolver: zodResolver(eventFormSchema(mode)), defaultValues: toDefaults(event) });
+  } = useForm<EventFormInput, unknown, EventFormValues>({ resolver: zodResolver(eventFormSchema(mode)), defaultValues: toDefaults(event) });
   const imageUrl = useWatch({ control, name: 'imageUrl' });
   const [imgOk, setImgOk] = useState(true);
   useEffect(() => setImgOk(true), [imageUrl]);

@@ -2,8 +2,12 @@
   "name": "eventra",
   "private": true,
   "version": "1.0.0",
-  "description": "Eventra — Discover. Book. Experience. Event ticket booking system.",
-  "workspaces": ["backend", "frontend", "e2e"],
+  "description": "Eventra \u2014 Discover. Book. Experience. Event ticket booking system.",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "e2e"
+  ],
   "scripts": {
     "dev:backend": "npm run dev -w backend",
     "dev:frontend": "npm run dev -w frontend",
@@ -15,5 +19,9 @@
   },
   "devDependencies": {
     "prettier": "^3.6.2"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.2"
   }
 }
