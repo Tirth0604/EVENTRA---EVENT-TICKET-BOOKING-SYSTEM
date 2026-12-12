@@ -18,19 +18,19 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * Each stub is printed in a different ink so the fan reads as a set of real tickets.
  */
 const HERO_TICKETS = [
-  { img: u('1470229722913-7c0e2dbbafd3'), title: 'Arena nights', line: 'Concerts', code: 'Admit one', rot: -12, x: -128, y: 46, stub: 'bg-sun text-sun-ink' },
-  { img: u('1540747913346-19e32dc3e97e'), title: 'Matchday', line: 'Sports', code: 'Gate 4', rot: 8, x: 128, y: 70, stub: 'bg-forest text-[#f8f3ea]' },
+  { img: u('1470229722913-7c0e2dbbafd3'), title: 'Arena nights', line: 'Concerts', code: 'Admit one', rot: -12, x: -128, y: 46, stub: 'bg-fg text-canvas' },
+  { img: u('1540747913346-19e32dc3e97e'), title: 'Matchday', line: 'Sports', code: 'Gate 4', rot: 8, x: 128, y: 70, stub: 'bg-surface text-fg' },
   { img: u('1503095396549-807759245b35'), title: 'Curtain up', line: 'Theatre', code: 'Row F', rot: -2, x: 0, y: 0, stub: 'bg-brand text-brand-ink' },
 ];
 
-/** Riso duotone tiles: a grayscale photo multiplied onto a solid ink. */
-const CATEGORIES: { cat: Category; label: string; img: string; ink: string; text: string }[] = [
-  { cat: 'CONCERT', label: 'Concerts', img: u('1514525253161-7a46d19cd819'), ink: 'bg-brand', text: 'text-[#f8f3ea]' },
-  { cat: 'COMEDY', label: 'Comedy', img: u('1527224857830-43a7acc85260'), ink: 'bg-sun', text: 'text-[#231b15]' },
-  { cat: 'SPORTS', label: 'Sports', img: u('1531415074968-036ba1b575da'), ink: 'bg-forest', text: 'text-[#f8f3ea]' },
-  { cat: 'THEATRE', label: 'Theatre', img: u('1507676184212-d03ab07a01bf'), ink: 'bg-blush', text: 'text-[#231b15]' },
-  { cat: 'FESTIVAL', label: 'Festivals', img: u('1533174072545-7a4b6ad7a6c3'), ink: 'bg-bad', text: 'text-[#f8f3ea]' },
-  { cat: 'CONFERENCE', label: 'Talks', img: u('1540575467063-178a50c2df87'), ink: 'bg-[#231b15]', text: 'text-[#eee5d5]' },
+/** Black-and-white photo tiles; colour comes back on hover. */
+const CATEGORIES: { cat: Category; label: string; img: string }[] = [
+  { cat: 'CONCERT', label: 'Concerts', img: u('1514525253161-7a46d19cd819') },
+  { cat: 'COMEDY', label: 'Comedy', img: u('1527224857830-43a7acc85260') },
+  { cat: 'SPORTS', label: 'Sports', img: u('1531415074968-036ba1b575da') },
+  { cat: 'THEATRE', label: 'Theatre', img: u('1507676184212-d03ab07a01bf') },
+  { cat: 'FESTIVAL', label: 'Festivals', img: u('1533174072545-7a4b6ad7a6c3') },
+  { cat: 'CONFERENCE', label: 'Talks', img: u('1540575467063-178a50c2df87') },
 ];
 
 const MARQUEE = ['Concerts', 'Comedy', 'Sports', 'Theatre', 'Festivals', 'Conferences', 'Workshops', 'Art & culture'];
@@ -119,14 +119,14 @@ export default function LandingPage() {
 
       {/* ---------- Marquee ---------- */}
       <div className="overflow-hidden py-6" aria-hidden>
-      <div className="relative -mx-4 -rotate-[1.5deg] overflow-hidden bg-brand py-4 text-brand-ink">
+      <div className="relative -mx-4 -rotate-[1.5deg] overflow-hidden bg-fg py-4 text-canvas">
         <div className="flex w-max animate-[marquee_38s_linear_infinite] motion-reduce:animate-none">
           {[0, 1].map((k) => (
             <div key={k} className="flex shrink-0 items-center">
               {MARQUEE.map((m) => (
                 <span key={m} className="flex items-center font-display text-4xl font-black uppercase leading-none">
                   <span className="px-7">{m}</span>
-                  <span className="text-sun">✱</span>
+                  <span className="opacity-40">✱</span>
                 </span>
               ))}
             </div>
@@ -139,7 +139,7 @@ export default function LandingPage() {
       <section aria-labelledby="cat-h" className="mx-auto mt-24 max-w-[1400px] px-5 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <h2 id="cat-h" className="text-[clamp(2.5rem,5vw,4rem)] uppercase">Pick your kind of night</h2>
-          <Link to="/events" className="font-semibold text-brand underline decoration-2 underline-offset-4 hover:decoration-sun">
+          <Link to="/events" className="font-semibold text-brand underline decoration-2 underline-offset-4 hover:decoration-fg">
             See every event
           </Link>
         </div>
@@ -154,16 +154,16 @@ export default function LandingPage() {
             >
               <Link
                 to={`/events?category=${c.cat}`}
-                className={cn('group relative block aspect-[3/4] overflow-hidden rounded-[22px] transition-transform duration-300 ease-[var(--ease-stage)] hover:-translate-y-1.5', c.ink)}
+                className="group relative block aspect-[3/4] overflow-hidden rounded-[22px] bg-fg transition-transform duration-300 ease-[var(--ease-stage)] hover:-translate-y-1.5"
               >
                 <img
                   src={sized(c.img, 400)}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 size-full object-cover mix-blend-multiply grayscale brightness-[1.45] contrast-[1.15] transition-transform duration-700 ease-[var(--ease-stage)] group-hover:scale-110"
+                  className="absolute inset-0 size-full object-cover grayscale contrast-[1.1] transition-[transform,filter] duration-700 group-hover:grayscale-0 ease-[var(--ease-stage)] group-hover:scale-110"
                 />
-                <span className={cn('absolute bottom-3 left-3 rounded-full px-3.5 pb-1.5 pt-2 font-display text-2xl font-black uppercase leading-none shadow-[0_6px_16px_-6px_rgb(var(--shadow)/0.5)] transition-transform duration-300 group-hover:-rotate-3', c.ink, c.text)}>
+                <span className="absolute bottom-3 left-3 rounded-full bg-canvas px-3.5 pb-1.5 pt-2 font-display text-2xl font-black uppercase leading-none text-fg transition-[transform,background-color,color] duration-300 group-hover:-rotate-3 group-hover:bg-brand group-hover:text-brand-ink">
                   {c.label}
                 </span>
               </Link>
@@ -184,8 +184,8 @@ export default function LandingPage() {
         >
           {[
             { icon: Search, ink: 'text-brand', t: 'Find it', b: 'Search by name or venue and filter by date, price and category. Results update as you type.' },
-            { icon: Armchair, ink: 'text-sun-fg', t: 'Pick your seats', b: 'Choose how many tickets you want. You see the live seat count and the exact total before you confirm.' },
-            { icon: Ticket, ink: 'text-ok', t: 'Get your reference', b: 'Your booking is confirmed instantly with a reference to show at the door. It lives in My bookings.' },
+            { icon: Armchair, ink: 'text-fg', t: 'Pick your seats', b: 'Choose how many tickets you want. You see the live seat count and the exact total before you confirm.' },
+            { icon: Ticket, ink: 'text-fg', t: 'Get your reference', b: 'Your booking is confirmed instantly with a reference to show at the door. It lives in My bookings.' },
           ].map((s, i) => (
             <li key={s.t} className="relative p-8">
               {i > 0 && (
@@ -209,9 +209,9 @@ export default function LandingPage() {
           <h2 id="why-h" className="text-[clamp(2.5rem,5vw,4rem)] uppercase">Booking without the fine print</h2>
           <dl className="grid gap-8 sm:grid-cols-3 lg:gap-6">
             {[
-              { icon: Armchair, bg: 'bg-brand text-brand-ink', t: 'Live seat counts', b: 'The number you see is the number left. Two people can never be sold the same last seat.' },
-              { icon: BadgeIndianRupee, bg: 'bg-sun text-sun-ink', t: 'The price is the price', b: 'No booking fees or surprise charges. The total you preview is the total you book.' },
-              { icon: CalendarX2, bg: 'bg-forest text-[#f8f3ea]', t: 'Change of plans?', b: 'Cancel any booking before the event starts and your seats go straight back on sale.' },
+              { icon: Armchair, bg: 'bg-fg text-canvas', t: 'Live seat counts', b: 'The number you see is the number left. Two people can never be sold the same last seat.' },
+              { icon: BadgeIndianRupee, bg: 'bg-fg text-canvas', t: 'The price is the price', b: 'No booking fees or surprise charges. The total you preview is the total you book.' },
+              { icon: CalendarX2, bg: 'bg-fg text-canvas', t: 'Change of plans?', b: 'Cancel any booking before the event starts and your seats go straight back on sale.' },
             ].map((f) => (
               <div key={f.t}>
                 <span className={cn('mb-5 grid size-12 place-items-center rounded-full', f.bg)}>
@@ -302,7 +302,7 @@ function Stamp({ className, reduce }: { className?: string; reduce: boolean }) {
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ delay: 1.05, type: 'spring', stiffness: 260, damping: 14 }}
     >
-      <div className="relative grid size-full -rotate-12 place-items-center rounded-full bg-canvas text-bad ring-[3px] ring-bad">
+      <div className="relative grid size-full -rotate-12 place-items-center rounded-full bg-canvas text-brand ring-[3px] ring-brand">
         <svg viewBox="0 0 120 120" className="absolute inset-0 size-full animate-[spin-slow_22s_linear_infinite] motion-reduce:animate-none">
           <defs>
             <path id={id} d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0" />

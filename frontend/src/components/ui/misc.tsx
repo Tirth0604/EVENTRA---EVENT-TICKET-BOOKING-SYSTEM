@@ -14,7 +14,7 @@ export function Skeleton({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
 
 const STATUS: Record<EventStatus, { label: string; cls: string; dot: string }> = {
   AVAILABLE: { label: 'Available', cls: 'text-ok', dot: 'bg-ok' },
-  LIMITED: { label: 'Limited seats', cls: 'text-sun-fg', dot: 'bg-sun' },
+  LIMITED: { label: 'Limited seats', cls: 'text-sun-fg', dot: 'bg-sun-fg' },
   SOLD_OUT: { label: 'Sold out', cls: 'text-bad', dot: 'bg-bad' },
   ENDED: { label: 'Event ended', cls: 'text-muted', dot: 'bg-muted' },
 };

@@ -48,7 +48,7 @@ function Dashboard({ s }: { s: AdminStats }) {
           <p className="font-semibold text-muted">Upcoming capacity sold</p>
           <p className="mt-2 font-display text-7xl font-black leading-none"><Counter value={Math.round(s.utilization * 100)} format={(n) => `${n}%`} /></p>
           <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised" role="meter" aria-label="Upcoming capacity sold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.utilization * 100)}>
-            <motion.div className="h-full rounded-full bg-sun" initial={{ width: 0 }} animate={{ width: `${s.utilization * 100}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.div className="h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${s.utilization * 100}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
           </div>
           <p className="mt-3 text-sm text-muted">{s.availableSeats.toLocaleString('en-IN')} of {s.upcomingCapacity.toLocaleString('en-IN')} seats still available</p>
         </div>

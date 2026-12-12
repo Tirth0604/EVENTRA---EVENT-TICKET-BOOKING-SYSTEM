@@ -5,49 +5,49 @@
 @custom-variant dark (&:where(:root.dark *));
 
 /*
- * Eventra design tokens — "box-office ticket stock".
- * Beige card stock printed with a small set of riso inks: cobalt (actions), marigold
- * (highlights), forest (available), cherry (sold out / destructive) and blush (decor).
- * Dark theme = the same inks on espresso. All text pairs are WCAG AA (>= 4.5:1).
+ * Eventra design tokens — "box-office ticket stock", minimal edition.
+ * Beige card stock printed in near-black, with forest green as the single accent
+ * (actions, focus, availability). Ochre and oxblood appear only as status colours
+ * (limited seats, sold out / destructive). All text pairs are WCAG AA (>= 4.5:1).
  */
 :root {
-  --canvas: #eee5d5; /* page: sand */
-  --surface: #f8f3ea; /* cards, ticket body: linen */
-  --raised: #e4d9c6; /* inputs, hover: oat */
-  --line: #d3c5ae; /* hairlines, perforation */
-  --fg: #231b15; /* text: espresso */
-  --muted: #665848; /* secondary text */
-  --brand: #2340c8; /* cobalt ink — primary action */
-  --brand-ink: #f8f3ea; /* text on cobalt */
-  --sun: #eda62b; /* marigold ink — fills and highlights */
-  --sun-fg: #8a5300; /* marigold as text */
-  --sun-ink: #231b15; /* text on marigold */
-  --forest: #2c6a53;
-  --blush: #f1b9c0;
-  --ok: #2c6a53;
-  --bad: #b0263e;
-  --focus: #2340c8;
-  --shadow: 70 45 20; /* warm shadow rgb */
+  --canvas: #ece4d6; /* page: beige */
+  --surface: #f6f1e8; /* cards, ticket body */
+  --raised: #e2d8c7; /* inputs, hover */
+  --line: #cfc3af; /* hairlines, perforation */
+  --fg: #1a1714; /* text: ink black */
+  --muted: #5f574d; /* secondary text */
+  --brand: #2e5e4e; /* forest — the one accent */
+  --brand-ink: #f6f1e8; /* text on forest */
+  --sun: #1a1714; /* solid "chip" fill (black) */
+  --sun-ink: #f6f1e8; /* text on chip */
+  --sun-fg: #855510; /* ochre — "limited seats" status only */
+  --forest: #2e5e4e;
+  --blush: #e2d8c7;
+  --ok: #2e5e4e;
+  --bad: #9e2b25; /* oxblood */
+  --focus: #2e5e4e;
+  --shadow: 60 45 30;
   color-scheme: light;
 }
 
 :root.dark {
-  --canvas: #1a1511;
-  --surface: #241e19;
-  --raised: #2f2721;
-  --line: #40362d;
-  --fg: #eee5d5;
-  --muted: #b5a893;
-  --brand: #93a5ff;
-  --brand-ink: #14110e;
-  --sun: #f2b23e;
-  --sun-fg: #f2b23e;
-  --sun-ink: #1a1511;
-  --forest: #3f8a6e;
-  --blush: #e7a3ad;
-  --ok: #6dc5a0;
-  --bad: #ff8a8a;
-  --focus: #f2b23e;
+  --canvas: #151311;
+  --surface: #1e1b18;
+  --raised: #2a2622;
+  --line: #3a342e;
+  --fg: #ece4d6;
+  --muted: #b0a696;
+  --brand: #86c0a6;
+  --brand-ink: #10120f;
+  --sun: #ece4d6;
+  --sun-ink: #151311;
+  --sun-fg: #d9a85a;
+  --forest: #86c0a6;
+  --blush: #2a2622;
+  --ok: #86c0a6;
+  --bad: #f08a80;
+  --focus: #86c0a6;
   --shadow: 0 0 0;
   color-scheme: dark;
 }

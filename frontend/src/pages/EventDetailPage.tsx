@@ -186,7 +186,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
           </dl>
         </div>
         {conflict && (
-          <p role="alert" className="mt-4 rounded-xl bg-sun/15 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun/40">{conflict}</p>
+          <p role="alert" className="mt-4 rounded-xl bg-sun-fg/10 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun-fg/40">{conflict}</p>
         )}
         <p className="mt-4 text-sm text-muted">No payment is taken in this demo. The total is confirmed by the server when you book.</p>
         <Button size="lg" className="mt-5 w-full" onClick={confirm} loading={book.isPending} disabled={event.seatsAvailable === 0}>
@@ -203,7 +203,7 @@ function SeatMeter({ event }: { event: EventItem }) {
   return (
     <div className="mt-4">
       <div className="h-2 overflow-hidden rounded-full bg-raised" role="meter" aria-valuemin={0} aria-valuemax={event.totalSeats} aria-valuenow={sold} aria-label="Seats sold">
-        <motion.div className="h-full rounded-full bg-gradient-to-r from-sun to-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
+        <motion.div className="h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
       </div>
       <p className="mt-2 text-sm text-muted">{plural(sold, 'seat')} booked of {event.totalSeats.toLocaleString('en-IN')}</p>
     </div>

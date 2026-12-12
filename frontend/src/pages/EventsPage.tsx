@@ -39,12 +39,15 @@ export default function EventsPage() {
 
   // ---- URL is the single source of truth for filters (bookmarkable, back/forward friendly)
   const urlQ = params.get('q') ?? '';
-  const category = (params.get('category')?.toUpperCase() ?? '') as Category | '';
+  // Hand-edited or stale URLs fall back to defaults instead of producing an API error.
+  const rawCategory = params.get('category')?.toUpperCase() ?? '';
+  const category = ((CATEGORIES as string[]).includes(rawCategory) ? rawCategory : '') as Category | '';
   const startDate = params.get('startDate') ?? '';
   const endDate = params.get('endDate') ?? '';
   const minPrice = params.get('minPrice') ?? '';
   const maxPrice = params.get('maxPrice') ?? '';
-  const sort = (params.get('sort') ?? 'startsAt:asc') as SortKey;
+  const rawSort = params.get('sort') ?? '';
+  const sort: SortKey = rawSort in SORTS ? (rawSort as SortKey) : 'startsAt:asc';
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
 
   const update = (patch: Record<string, string | null>, resetPage = true) => {
