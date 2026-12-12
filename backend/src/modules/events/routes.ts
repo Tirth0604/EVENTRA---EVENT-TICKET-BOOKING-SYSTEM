@@ -19,6 +19,10 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
     ok(res, await events.search(res.locals.query));
   });
 
+  router.get('/cities', authenticate, async (_req, res) => {
+    ok(res, { cities: await events.cities() });
+  });
+
   router.get('/:id', authenticate, async (req, res) => {
     ok(res, { event: await events.getById(id(req.params.id)) });
   });

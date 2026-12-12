@@ -21,6 +21,8 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
   const and: Prisma.EventWhereInput[] = [{ startsAt }];
   if (f.startDate) and.push({ startsAt: { gte: f.startDate.value } });
   if (f.endDate) and.push({ startsAt: f.endDate.exclusive ? { lt: f.endDate.value } : { lte: f.endDate.value } });
+  if (f.city) and.push({ venue: { endsWith: `, ${f.city}`, mode: 'insensitive' } });
+  if (f.available) and.push({ seatsAvailable: { gt: 0 } });
 
   return {
     deletedAt: null,
@@ -55,6 +57,24 @@ export function createEventService(db: Db, clock: Clock) {
         if (isUniqueViolation(e)) throw duplicateCode();
         throw e;
       }
+    },
+
+    /** Cities that have upcoming events, busiest first (for the location filter). */
+    async cities() {
+      const rows = await db.event.findMany({
+        where: { deletedAt: null, startsAt: { gt: clock() } },
+        select: { venue: true },
+      });
+      const counts = new Map<string, number>();
+      for (const { venue } of rows) {
+        const city = venue.split(',').pop()!.trim();
+        if (!city || city === venue.trim()) continue; // no "Place, City" shape
+        const key = city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return [...counts]
+        .map(([city, count]) => ({ city, count }))
+        .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
     },
 
     async search(filters: SearchEventsInput) {

@@ -103,6 +103,7 @@ export const openApiDocument = {
         responses: { 201: ok('Event created successfully', { event: eventExample }), 400: E[400], 401: E[401], 403: E[403], 409: err('DUPLICATE_EVENT_CODE', 'An event with this event code already exists.') },
       },
     },
+    '/events/cities': { get: { tags: ['Events'], summary: 'Cities with upcoming events, busiest first', security, responses: { 200: ok('OK', { cities: [{ city: 'Mumbai', count: 9 }] }), 401: E[401] } } },
     '/events/search': {
       get: {
         tags: ['Events'], summary: 'Search upcoming events (AND semantics)', security,
@@ -111,6 +112,8 @@ export const openApiDocument = {
           { name: 'q', in: 'query', description: 'Keyword in name or venue', schema: { type: 'string' } },
           { name: 'name', in: 'query', schema: { type: 'string' } },
           { name: 'venue', in: 'query', schema: { type: 'string' } },
+          { name: 'city', in: 'query', description: 'City: the part of the venue after its last comma', schema: { type: 'string', example: 'Mumbai' } },
+          { name: 'available', in: 'query', description: 'true hides sold-out events', schema: { type: 'boolean' } },
           { name: 'category', in: 'query', schema: { type: 'string', example: 'CONCERT' } },
           { name: 'startDate', in: 'query', schema: { type: 'string', example: '2026-12-20' } },
           { name: 'endDate', in: 'query', schema: { type: 'string', example: '2026-12-31' } },

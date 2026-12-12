@@ -89,6 +89,13 @@ export const searchEventsSchema = z
     q: text,
     name: text,
     venue: text,
+    /** City = the part of the venue after its last comma ("NSCI Dome, Mumbai" -> "Mumbai"). */
+    city: z.preprocess(blankToUndefined, z.string().trim().min(1).max(60).optional()),
+    /** true = hide sold-out events. */
+    available: z.preprocess(
+      blankToUndefined,
+      z.enum(['true', 'false'], { errorMap: () => ({ message: 'available must be true or false.' }) }).transform((v) => v === 'true').optional(),
+    ),
     category: z.preprocess(
       (v) => (typeof blankToUndefined(v) === 'string' ? String(v).toUpperCase() : undefined),
       z.enum(CATEGORIES, { errorMap: () => ({ message: 'Unsupported category.' }) }).optional(),
