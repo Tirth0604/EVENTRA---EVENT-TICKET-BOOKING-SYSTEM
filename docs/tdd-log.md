@@ -12,3 +12,4 @@ Real `vitest` outcomes recorded at each RED / GREEN step (copied from the termin
 | Event creation | GREEN | `vitest run` | 57 passed / 0 failed |
 | Event retrieval & search | RED | `vitest run tests/integration/events.query.test.ts` | 25 failed / 0 passed (no GET routes yet) |
 | Event retrieval & search | GREEN | `vitest run` | 82 passed / 0 failed |
+| Booking + concurrency | RED | `vitest run tests/integration/bookings.create.test.ts tests/concurrency` | 22 failed / 0 passed (book route missing) |
