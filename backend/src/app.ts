@@ -12,14 +12,24 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { buildRoutes } from './routes.js';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './docs/openapi.js';
+import { createMailer, type Mailer } from './modules/mail/mailer.js';
+import { googleVerifier, type VerifyGoogleToken } from './modules/auth/google.js';
 
 export interface AppDeps {
   db: Db;
   env: Env;
   clock?: Clock;
+  mailer?: Mailer;
+  verifyGoogleToken?: VerifyGoogleToken;
 }
 
-export function createApp({ db, env, clock = systemClock }: AppDeps) {
+export function createApp({
+  db,
+  env,
+  clock = systemClock,
+  mailer = createMailer(env),
+  verifyGoogleToken = env.GOOGLE_CLIENT_ID ? googleVerifier(env.GOOGLE_CLIENT_ID) : undefined,
+}: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -45,7 +55,7 @@ export function createApp({ db, env, clock = systemClock }: AppDeps) {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  app.use('/api', buildRoutes({ db, env, clock }));
+  app.use('/api', buildRoutes({ db, env, clock, mailer, verifyGoogleToken }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -23,6 +23,7 @@ describe('POST /api/auth/register', () => {
     await request(app).post('/api/auth/register').send(valid).expect(201);
     const user = await testDb.user.findUniqueOrThrow({ where: { email: 'asha@example.com' } });
     expect(user.passwordHash).not.toBe(valid.password);
+    if (!user.passwordHash) throw new Error("expected a password hash");
     expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);
     expect(await argon2.verify(user.passwordHash, valid.password)).toBe(true);
   });

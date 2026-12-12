@@ -2,6 +2,8 @@ import { Router } from 'express';
 import type { Env } from './config/env.js';
 import type { Db } from './database/prisma.js';
 import type { Clock } from './utils/clock.js';
+import type { Mailer } from './modules/mail/mailer.js';
+import type { VerifyGoogleToken } from './modules/auth/google.js';
 import { ok } from './utils/http.js';
 import { createAuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
@@ -17,9 +19,11 @@ export interface RouteDeps {
   db: Db;
   env: Env;
   clock: Clock;
+  mailer: Mailer;
+  verifyGoogleToken?: VerifyGoogleToken;
 }
 
-export function buildRoutes({ db, env, clock }: RouteDeps) {
+export function buildRoutes({ db, env, clock, mailer, verifyGoogleToken }: RouteDeps) {
   const requireAuth = authenticate(db, env);
   const router = Router();
 
@@ -33,7 +37,7 @@ export function buildRoutes({ db, env, clock }: RouteDeps) {
     }
   });
 
-  router.use('/auth', authRoutes(createAuthService(db, env), env, requireAuth));
+  router.use('/auth', authRoutes(createAuthService(db, env, mailer, verifyGoogleToken), env, requireAuth));
   const bookings = createBookingService(db, clock);
   router.use('/events', eventBookingRoutes(bookings, requireAuth));
   router.use('/events', eventRoutes(createEventService(db, clock), requireAuth));

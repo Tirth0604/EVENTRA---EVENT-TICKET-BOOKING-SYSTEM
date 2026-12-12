@@ -39,10 +39,12 @@ export function authenticate(db: Db, env: Env): RequestHandler {
     if (!found) return next(AppError.unauthorized());
 
     let sub: string;
+    let iat: number;
     try {
       const payload = jwt.verify(found.token, env.JWT_SECRET, { algorithms: ['HS256'] });
       if (typeof payload === 'string' || !payload.sub) throw new Error('bad payload');
       sub = payload.sub;
+      iat = payload.iat ?? 0;
     } catch {
       return next(AppError.unauthorized('Your session is invalid or has expired. Please log in again.'));
     }
@@ -52,11 +54,15 @@ export function authenticate(db: Db, env: Env): RequestHandler {
     }
 
     const user = await db.user
-      .findUnique({ where: { id: sub }, select: { id: true, name: true, email: true, role: true } })
+      .findUnique({ where: { id: sub }, select: { id: true, name: true, email: true, role: true, passwordChangedAt: true } })
       .catch(() => null);
     if (!user) return next(AppError.unauthorized('Your account could not be found. Please log in again.'));
+    // Sessions issued before a password reset/change are revoked.
+    if (user.passwordChangedAt && iat * 1000 < user.passwordChangedAt.getTime()) {
+      return next(AppError.unauthorized('Your password was changed. Please log in again.'));
+    }
 
-    res.locals.user = user satisfies AuthUser;
+    res.locals.user = { id: user.id, name: user.name, email: user.email, role: user.role } satisfies AuthUser;
     next();
   };
 }

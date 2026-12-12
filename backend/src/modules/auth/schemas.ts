@@ -10,6 +10,13 @@ export const emailSchema = z
   .max(254)
   .email('Enter a valid email address.');
 
+export const passwordSchema = z
+  .string({ required_error: 'Password is required.' })
+  .min(8, PASSWORD_POLICY)
+  .max(128, PASSWORD_POLICY)
+  .regex(/[A-Za-z]/, PASSWORD_POLICY)
+  .regex(/\d/, PASSWORD_POLICY);
+
 export const registerSchema = z
   .object({
     name: z
@@ -18,12 +25,7 @@ export const registerSchema = z
       .min(1, 'Name is required.')
       .max(80, 'Name must be at most 80 characters.'),
     email: emailSchema,
-    password: z
-      .string({ required_error: 'Password is required.' })
-      .min(8, PASSWORD_POLICY)
-      .max(128, PASSWORD_POLICY)
-      .regex(/[A-Za-z]/, PASSWORD_POLICY)
-      .regex(/\d/, PASSWORD_POLICY),
+    password: passwordSchema,
   })
   .strict();
 
@@ -37,3 +39,21 @@ export const loginSchema = z
   .strict();
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const googleSchema = z
+  .object({ credential: z.string({ required_error: 'Google credential is required.' }).min(1).max(4096) })
+  .strict();
+
+export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
+
+export const resetPasswordSchema = z
+  .object({ token: z.string({ required_error: 'Reset token is required.' }).min(1).max(256), password: passwordSchema })
+  .strict();
+
+export const changePasswordSchema = z
+  .object({
+    /** Optional only for Google accounts that have never set a password. */
+    currentPassword: z.string().max(128).optional(),
+    newPassword: passwordSchema,
+  })
+  .strict();
