@@ -26,7 +26,7 @@ export function Poster({
   const [failed, setFailed] = useState(false);
   const seed = [...code].reduce((a, c) => a + c.charCodeAt(0), 0);
   return (
-    <div className={cn('grain relative overflow-hidden bg-ink-2', className)}>
+    <div className={cn('grain relative overflow-hidden bg-raised', className)}>
       {src && !failed ? (
         <img
           src={sized(src, width)}
@@ -44,10 +44,10 @@ export function Poster({
           aria-label={alt}
           className="absolute inset-0 grid place-items-end p-5"
           style={{
-            background: `radial-gradient(circle at ${20 + (seed % 60)}% ${30 + (seed % 40)}%, var(--pink) 0 18%, transparent 19%), radial-gradient(circle at ${70 - (seed % 30)}% 70%, var(--sun) 0 14%, transparent 15%), var(--ink)`,
+            background: `radial-gradient(circle at ${20 + (seed % 60)}% ${30 + (seed % 40)}%, var(--brand) 0 18%, transparent 19%), radial-gradient(circle at ${70 - (seed % 30)}% 70%, var(--sun) 0 14%, transparent 15%), var(--surface)`,
           }}
         >
-          <span className="font-display text-5xl font-black uppercase leading-none text-paper/90">{CATEGORY_LABEL[category]}</span>
+          <span className="font-display text-5xl font-black uppercase leading-none text-fg/90">{CATEGORY_LABEL[category]}</span>
         </div>
       )}
     </div>

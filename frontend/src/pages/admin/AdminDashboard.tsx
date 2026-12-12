@@ -37,17 +37,17 @@ function Dashboard({ s }: { s: AdminStats }) {
     <>
       {/* Headline figure + supporting tiles */}
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <div className="relative overflow-hidden rounded-[22px] bg-pink p-7 text-pink-ink">
+        <div className="relative overflow-hidden rounded-[22px] bg-brand p-7 text-brand-ink">
           <p className="font-semibold opacity-80">Confirmed booking value</p>
           <p className="mt-2 font-display text-[clamp(3.5rem,7vw,6rem)] font-black leading-none"><Counter value={s.confirmedBookingValue} format={formatINR} /></p>
           <p className="mt-3 max-w-md text-[15px] opacity-80">
             Value of {s.confirmedTickets.toLocaleString('en-IN')} confirmed tickets across {s.confirmedBookings.toLocaleString('en-IN')} bookings. Not collected revenue: Eventra doesn’t process payments.
           </p>
         </div>
-        <div className="rounded-[22px] bg-ink p-7 ring-1 ring-line">
+        <div className="rounded-[22px] bg-surface p-7 ring-1 ring-line">
           <p className="font-semibold text-muted">Upcoming capacity sold</p>
           <p className="mt-2 font-display text-7xl font-black leading-none"><Counter value={Math.round(s.utilization * 100)} format={(n) => `${n}%`} /></p>
-          <div className="mt-5 h-3 overflow-hidden rounded-full bg-ink-2" role="meter" aria-label="Upcoming capacity sold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.utilization * 100)}>
+          <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised" role="meter" aria-label="Upcoming capacity sold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.utilization * 100)}>
             <motion.div className="h-full rounded-full bg-sun" initial={{ width: 0 }} animate={{ width: `${s.utilization * 100}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
           </div>
           <p className="mt-3 text-sm text-muted">{s.availableSeats.toLocaleString('en-IN')} of {s.upcomingCapacity.toLocaleString('en-IN')} seats still available</p>
@@ -63,7 +63,7 @@ function Dashboard({ s }: { s: AdminStats }) {
           ['Tickets confirmed', s.confirmedTickets],
           ['Cancelled bookings', s.cancelledBookings],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-[18px] bg-ink p-5 ring-1 ring-line">
+          <div key={label} className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="mt-1 font-display text-4xl font-black"><Counter value={value as number} /></dd>
           </div>
@@ -100,7 +100,7 @@ function Counter({ value, format = (n: number) => n.toLocaleString('en-IN') }: {
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[22px] bg-ink p-6 ring-1 ring-line" aria-label={title}>
+    <section className="rounded-[22px] bg-surface p-6 ring-1 ring-line" aria-label={title}>
       <h2 className="font-sans text-lg font-bold">{title}</h2>
       <p className="text-sm text-muted">{subtitle}</p>
       <div className="mt-6">{children}</div>
@@ -136,14 +136,14 @@ function DailyBars({ data }: { data: { day: string; tickets: number; bookings: n
             aria-label={`${label(d.day)}: ${d.tickets} tickets in ${d.bookings} bookings`}
           >
             <motion.span
-              className="block w-full rounded-t-[4px] bg-pink"
+              className="block w-full rounded-t-[4px] bg-brand"
               style={{ opacity: hover === null || hover === i ? 1 : 0.45 }}
               initial={{ height: 0 }}
               animate={{ height: `${(d.tickets / max) * 100}%` }}
               transition={{ duration: 0.6, delay: i * 0.025, ease: [0.22, 1, 0.36, 1] }}
             />
             {hover === i && (
-              <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-paper px-3 py-1.5 text-sm font-semibold text-night shadow-lg">
+              <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-sm font-semibold text-canvas shadow-lg">
                 {label(d.day)}: {d.tickets} tickets
               </span>
             )}
@@ -169,8 +169,8 @@ function CategoryBars({ data }: { data: AdminStats['ticketsByCategory'] }) {
         {data.map((d, i) => (
           <li key={d.category} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-sm">
             <span className="truncate text-muted">{CATEGORY_LABEL[d.category]}</span>
-            <span className="h-3 overflow-hidden rounded-full bg-ink-2">
-              <motion.span className="block h-full rounded-full bg-pink" initial={{ width: 0 }} animate={{ width: `${(d.tickets / max) * 100}%` }} transition={{ duration: 0.7, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }} />
+            <span className="h-3 overflow-hidden rounded-full bg-raised">
+              <motion.span className="block h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${(d.tickets / max) * 100}%` }} transition={{ duration: 0.7, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }} />
             </span>
             <span className="w-12 text-right font-semibold tabular-nums">{d.tickets.toLocaleString('en-IN')}</span>
           </li>
@@ -184,7 +184,7 @@ function CategoryBars({ data }: { data: AdminStats['ticketsByCategory'] }) {
 function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   return (
     <details className="mt-4 text-sm">
-      <summary className="cursor-pointer text-muted hover:text-paper">Show as table</summary>
+      <summary className="cursor-pointer text-muted hover:text-fg">Show as table</summary>
       <table className="mt-3 w-full text-left">
         <caption className="sr-only">{caption}</caption>
         <thead><tr>{head.map((h) => <th key={h} className="border-b border-line py-1.5 font-semibold">{h}</th>)}</tr></thead>

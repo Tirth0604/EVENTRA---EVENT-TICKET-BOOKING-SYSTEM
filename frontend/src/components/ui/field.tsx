@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const control =
-  'w-full rounded-xl bg-ink-2 px-4 text-[15px] text-paper ring-1 ring-inset ring-line placeholder:text-muted/70 transition-shadow duration-200 hover:ring-paper/30 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-pink aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-bad disabled:opacity-50';
+  'w-full rounded-xl bg-raised px-4 text-[15px] text-fg ring-1 ring-inset ring-line placeholder:text-muted/70 transition-shadow duration-200 hover:ring-fg/30 focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-brand aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-bad disabled:opacity-50';
 
 interface FieldShellProps {
   label: string;
@@ -17,7 +17,7 @@ interface FieldShellProps {
 export function FieldShell({ label, error, hint, id, children, className }: FieldShellProps) {
   return (
     <div className={cn('grid gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-paper">
+      <label htmlFor={id} className="text-sm font-semibold text-fg">
         {label}
       </label>
       {children}
@@ -58,7 +58,7 @@ export const TextField = forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               onClick={() => setVisible((v) => !v)}
-              className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-muted hover:text-paper"
+              className="absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-lg text-muted hover:text-fg"
               aria-label={visible ? 'Hide password' : 'Show password'}
               aria-pressed={visible}
             >

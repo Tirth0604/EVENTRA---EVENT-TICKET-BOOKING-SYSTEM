@@ -40,7 +40,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Join Eventra"
-      intro={<>Already have an account? <Link to="/login" className="font-semibold text-pink underline-offset-4 hover:underline">Log in</Link></>}
+      intro={<>Already have an account? <Link to="/login" className="font-semibold text-brand underline-offset-4 hover:underline">Log in</Link></>}
       image="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=75"
       caption="Front row starts with a free account."
     >

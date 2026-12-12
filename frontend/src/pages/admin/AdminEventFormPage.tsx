@@ -92,13 +92,13 @@ function EventForm({ event }: { event?: EventItem }) {
 
   return (
     <div>
-      <button onClick={leave} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-paper">
+      <button onClick={leave} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-fg">
         <ArrowLeft className="size-4" aria-hidden /> Manage events
       </button>
       <h1 className="mb-8 text-[clamp(2.75rem,5vw,4.25rem)] uppercase">{event ? 'Edit event' : 'Create event'}</h1>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-8 xl:grid-cols-[1fr_380px]">
-        <div className="grid gap-5 rounded-[22px] bg-ink p-6 ring-1 ring-line sm:p-8">
+        <div className="grid gap-5 rounded-[22px] bg-surface p-6 ring-1 ring-line sm:p-8">
           {errors.root && <p role="alert" className="rounded-xl bg-bad/15 px-4 py-3 text-sm font-semibold text-bad ring-1 ring-bad/40">{errors.root.message}</p>}
           <div className="grid gap-5 sm:grid-cols-[1fr_2fr]">
             <TextField label="Event code" placeholder="NEON-NIGHTS" className="uppercase" error={errors.eventCode?.message} hint="Unique. Letters, numbers and dashes." {...register('eventCode')} />
@@ -122,7 +122,7 @@ function EventForm({ event }: { event?: EventItem }) {
             ) : (
               <div className="grid gap-1.5">
                 <span className="text-sm font-semibold">Seats</span>
-                <div className="flex h-12 items-center justify-between rounded-xl bg-ink-2 px-4 ring-1 ring-line">
+                <div className="flex h-12 items-center justify-between rounded-xl bg-raised px-4 ring-1 ring-line">
                   <span>{event!.seatsAvailable.toLocaleString('en-IN')} of {event!.totalSeats.toLocaleString('en-IN')} available</span>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setSeatsOpen(true)}><Plus /> Add seats</Button>
                 </div>
@@ -134,8 +134,8 @@ function EventForm({ event }: { event?: EventItem }) {
         </div>
 
         <aside className="grid content-start gap-5">
-          <div className="overflow-hidden rounded-[22px] bg-ink ring-1 ring-line">
-            <div className="grid aspect-[4/3] place-items-center bg-ink-2">
+          <div className="overflow-hidden rounded-[22px] bg-surface ring-1 ring-line">
+            <div className="grid aspect-[4/3] place-items-center bg-raised">
               {imageUrl && imgOk ? (
                 <img src={imageUrl} alt="Image preview" className="size-full object-cover" onError={() => setImgOk(false)} />
               ) : (

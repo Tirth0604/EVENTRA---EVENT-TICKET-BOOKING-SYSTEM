@@ -15,8 +15,8 @@ export function CancelBookingDialog({ booking, onClose }: { booking: Booking | n
       description={
         booking && (
           <>
-            You’re cancelling <strong className="text-paper">{plural(booking.tickets, 'ticket')}</strong> for{' '}
-            <strong className="text-paper">{booking.event.name}</strong>. The seats go back on sale straight away and this can’t be undone.
+            You’re cancelling <strong className="text-fg">{plural(booking.tickets, 'ticket')}</strong> for{' '}
+            <strong className="text-fg">{booking.event.name}</strong>. The seats go back on sale straight away and this can’t be undone.
           </>
         )
       }

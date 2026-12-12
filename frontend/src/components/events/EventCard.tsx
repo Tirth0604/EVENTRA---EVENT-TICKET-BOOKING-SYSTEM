@@ -34,7 +34,7 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.4, delay: Math.min(index, 8) * 0.04, ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ y: -6, rotate: index % 2 ? 0.4 : -0.4 }}
-      className="group relative flex flex-col drop-shadow-[0_18px_30px_rgba(5,3,20,0.35)]"
+      className="group relative flex flex-col drop-shadow-[0_18px_30px_rgb(var(--shadow)/0.16)]"
       aria-labelledby={`title-${event.id}`}
     >
       <div className="notch-b relative">
@@ -47,20 +47,20 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
           className="aspect-[4/3] rounded-t-[22px]"
           imgClassName="transition-transform duration-700 ease-[var(--ease-stage)] group-hover:scale-[1.06]"
         />
-        <span className="absolute left-4 top-4 rounded-full bg-night/75 px-3 py-1 text-[13px] font-semibold text-paper backdrop-blur-md">
+        <span className="absolute left-4 top-4 rounded-full bg-canvas/75 px-3 py-1 text-[13px] font-semibold text-fg backdrop-blur-md">
           {CATEGORY_LABEL[event.category]}
         </span>
-        <span className="absolute right-4 top-4 rounded-full bg-paper px-3 py-1 font-display text-lg font-extrabold leading-tight text-night">
+        <span className="absolute right-4 top-4 rounded-full bg-fg px-3 py-1 font-display text-lg font-extrabold leading-tight text-canvas">
           {formatINR(event.ticketPrice)}
         </span>
       </div>
 
-      <div className="notch-t relative flex flex-1 flex-col rounded-b-[22px] bg-ink px-5 pb-5 pt-5 ring-1 ring-inset ring-line/50 transition-colors group-hover:ring-pink/60">
+      <div className="notch-t relative flex flex-1 flex-col rounded-b-[22px] bg-surface px-5 pb-5 pt-5 ring-1 ring-inset ring-line/50 transition-colors group-hover:ring-brand/60">
         <div className="perforation absolute inset-x-5 top-0" aria-hidden />
         <div className="flex gap-4">
           <div className="w-14 shrink-0 text-center" aria-hidden>
-            <div className="font-display text-[44px] font-black leading-[0.85] text-pink">{d.day}</div>
-            <div className="font-display text-lg font-bold uppercase text-paper">{d.month}</div>
+            <div className="font-display text-[44px] font-black leading-[0.85] text-brand">{d.day}</div>
+            <div className="font-display text-lg font-bold uppercase text-fg">{d.month}</div>
           </div>
           <div className="min-w-0">
             <h3 id={`title-${event.id}`} className="font-display text-[26px] font-extrabold uppercase leading-[0.95]">
@@ -105,11 +105,11 @@ EventCard.displayName = 'EventCard';
 export function EventCardSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <div className="aspect-[4/3] animate-pulse rounded-t-[22px] bg-ink-2" />
-      <div className="space-y-3 rounded-b-[22px] bg-ink p-5">
-        <div className="h-7 w-3/4 animate-pulse rounded bg-ink-2" />
-        <div className="h-4 w-1/2 animate-pulse rounded bg-ink-2" />
-        <div className="h-9 w-full animate-pulse rounded bg-ink-2" />
+      <div className="aspect-[4/3] animate-pulse rounded-t-[22px] bg-raised" />
+      <div className="space-y-3 rounded-b-[22px] bg-surface p-5">
+        <div className="h-7 w-3/4 animate-pulse rounded bg-raised" />
+        <div className="h-4 w-1/2 animate-pulse rounded bg-raised" />
+        <div className="h-9 w-full animate-pulse rounded bg-raised" />
       </div>
     </div>
   );

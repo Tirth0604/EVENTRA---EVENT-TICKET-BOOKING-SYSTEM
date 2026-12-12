@@ -26,11 +26,11 @@ export default function BookingDetailPage() {
   const b = q.data.booking;
   return (
     <div className="mx-auto max-w-4xl px-5 pt-10 sm:px-8">
-      <Link to="/bookings" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-paper">
+      <Link to="/bookings" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-fg">
         <ArrowLeft className="size-4" aria-hidden /> My bookings
       </Link>
       <TicketStub booking={b} large linkTitle={false} />
-      <dl className="mt-10 grid gap-x-10 gap-y-5 rounded-[22px] bg-ink p-6 ring-1 ring-line sm:grid-cols-2">
+      <dl className="mt-10 grid gap-x-10 gap-y-5 rounded-[22px] bg-surface p-6 ring-1 ring-line sm:grid-cols-2">
         <Row label="Status">{b.status === 'CANCELLED' ? 'Cancelled' : 'Confirmed'}</Row>
         <Row label="Booked on">{formatDateTime(b.bookedAt)}</Row>
         {b.cancelledAt && <Row label="Cancelled on">{formatDateTime(b.cancelledAt)}</Row>}

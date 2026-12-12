@@ -19,7 +19,7 @@ export function AuthShell({ title, intro, children, image, caption }: { title: s
         <div className="notch-r h-full">
           <Poster src={image} alt="" code="AUTH" category="CONCERT" width={900} eager className="h-full rounded-[28px]" />
         </div>
-        <div className="absolute inset-0 rounded-[28px] bg-gradient-to-t from-night/90 via-transparent to-transparent" />
+        <div className="absolute inset-0 rounded-[28px] bg-gradient-to-t from-canvas/90 via-transparent to-transparent" />
         <figcaption className="absolute bottom-10 left-10 right-16 font-display text-5xl font-black uppercase leading-[0.9]">{caption}</figcaption>
       </motion.figure>
     </div>

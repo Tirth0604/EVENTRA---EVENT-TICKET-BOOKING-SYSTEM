@@ -44,7 +44,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-night/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line/60 bg-canvas/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-6 px-5 sm:px-8">
         <Link to="/" className="rounded-lg" aria-label="Eventra home">
           <Logo />
@@ -58,7 +58,7 @@ export function SiteHeader() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    cn('relative block rounded-full px-4 py-2 text-[15px] font-semibold transition-colors', isActive ? 'text-paper' : 'text-muted hover:text-paper')
+                    cn('relative block rounded-full px-4 py-2 text-[15px] font-semibold transition-colors', isActive ? 'text-fg' : 'text-muted hover:text-fg')
                   }
                 >
                   {({ isActive }) => (
@@ -66,7 +66,7 @@ export function SiteHeader() {
                       {isActive && (
                         <motion.span
                           layoutId="nav-pill"
-                          className="absolute inset-0 -z-10 rounded-full bg-ink-2 ring-1 ring-line"
+                          className="absolute inset-0 -z-10 rounded-full bg-raised ring-1 ring-line"
                           transition={{ type: 'spring', stiffness: 420, damping: 36 }}
                         />
                       )}
@@ -91,7 +91,7 @@ export function SiteHeader() {
           {user ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line hover:bg-ink-2 md:flex" aria-label={`Account menu for ${user.name}`}>
+                <button className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line hover:bg-raised md:flex" aria-label={`Account menu for ${user.name}`}>
                   <span className="grid size-8 place-items-center rounded-full bg-sun font-display text-base font-extrabold text-sun-ink">{initials(user.name)}</span>
                   <span className="max-w-32 truncate text-sm font-semibold">{user.name.split(' ')[0]}</span>
                 </button>
@@ -100,19 +100,19 @@ export function SiteHeader() {
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={10}
-                  className="z-50 w-64 origin-top-right rounded-2xl bg-ink p-2 ring-1 ring-line shadow-2xl data-[state=open]:animate-[fade_.15s_ease]"
+                  className="z-50 w-64 origin-top-right rounded-2xl bg-surface p-2 ring-1 ring-line shadow-2xl data-[state=open]:animate-[fade_.15s_ease]"
                 >
                   <div className="px-3 py-2">
                     <p className="truncate font-semibold">{user.name}</p>
                     <p className="truncate text-sm text-muted">{user.email}</p>
-                    {user.role === 'ADMIN' && <p className="mt-1 text-sm font-semibold text-sun">Administrator</p>}
+                    {user.role === 'ADMIN' && <p className="mt-1 text-sm font-semibold text-sun-fg">Administrator</p>}
                   </div>
                   <DropdownMenu.Separator className="my-1 h-px bg-line" />
                   <MenuLink to="/bookings" icon={<Ticket />}>My bookings</MenuLink>
                   {user.role === 'ADMIN' && <MenuLink to="/admin" icon={<LayoutDashboard />}>Admin dashboard</MenuLink>}
                   <DropdownMenu.Item
                     onSelect={handleLogout}
-                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none data-[highlighted]:bg-ink-2 [&_svg]:size-4"
+                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none data-[highlighted]:bg-raised [&_svg]:size-4"
                   >
                     <LogOut /> Log out
                   </DropdownMenu.Item>
@@ -140,11 +140,11 @@ export function SiteHeader() {
               {mobileOpen && (
                 <Dialog.Portal forceMount>
                   <Dialog.Overlay asChild forceMount>
-                    <motion.div className="fixed inset-0 z-50 bg-[#0a0820]/70 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+                    <motion.div className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
                   </Dialog.Overlay>
                   <Dialog.Content asChild forceMount>
                     <motion.div
-                      className="fixed inset-y-0 right-0 z-50 flex w-[min(86vw,360px)] flex-col bg-ink p-6 ring-1 ring-line"
+                      className="fixed inset-y-0 right-0 z-50 flex w-[min(86vw,360px)] flex-col bg-surface p-6 ring-1 ring-line"
                       initial={{ x: '100%' }}
                       animate={{ x: 0 }}
                       exit={{ x: '100%' }}
@@ -167,7 +167,7 @@ export function SiteHeader() {
                                 to={item.to}
                                 end={item.end}
                                 onClick={() => setMobileOpen(false)}
-                                className={({ isActive }) => cn('block rounded-2xl px-4 py-3 font-display text-3xl font-extrabold uppercase', isActive ? 'bg-pink text-pink-ink' : 'hover:bg-ink-2')}
+                                className={({ isActive }) => cn('block rounded-2xl px-4 py-3 font-display text-3xl font-extrabold uppercase', isActive ? 'bg-brand text-brand-ink' : 'hover:bg-raised')}
                               >
                                 {item.label}
                               </NavLink>
@@ -205,7 +205,7 @@ export function SiteHeader() {
 function MenuLink({ to, icon, children }: { to: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <DropdownMenu.Item asChild>
-      <Link to={to} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none data-[highlighted]:bg-ink-2 [&_svg]:size-4">
+      <Link to={to} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] outline-none data-[highlighted]:bg-raised [&_svg]:size-4">
         {icon}
         {children}
       </Link>

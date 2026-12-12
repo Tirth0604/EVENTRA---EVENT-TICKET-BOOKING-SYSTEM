@@ -6,7 +6,7 @@ export function Skeleton({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       aria-hidden
-      className={cn('rounded-xl bg-[linear-gradient(90deg,var(--ink-2)_25%,var(--line)_50%,var(--ink-2)_75%)] bg-[length:200%_100%] animate-[shimmer_1.6s_linear_infinite]', className)}
+      className={cn('rounded-xl bg-[linear-gradient(90deg,var(--raised)_25%,var(--line)_50%,var(--raised)_75%)] bg-[length:200%_100%] animate-[shimmer_1.6s_linear_infinite]', className)}
       {...p}
     />
   );
@@ -14,7 +14,7 @@ export function Skeleton({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
 
 const STATUS: Record<EventStatus, { label: string; cls: string; dot: string }> = {
   AVAILABLE: { label: 'Available', cls: 'text-ok', dot: 'bg-ok' },
-  LIMITED: { label: 'Limited seats', cls: 'text-sun', dot: 'bg-sun' },
+  LIMITED: { label: 'Limited seats', cls: 'text-sun-fg', dot: 'bg-sun' },
   SOLD_OUT: { label: 'Sold out', cls: 'text-bad', dot: 'bg-bad' },
   ENDED: { label: 'Event ended', cls: 'text-muted', dot: 'bg-muted' },
 };
@@ -31,13 +31,13 @@ export function StatusTag({ status, className }: { status: EventStatus; classNam
 }
 
 export function Chip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center rounded-full bg-paper/10 px-3 py-1 text-[13px] font-semibold text-paper backdrop-blur', className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded-full bg-fg/10 px-3 py-1 text-[13px] font-semibold text-fg backdrop-blur', className)}>{children}</span>;
 }
 
 export function EmptyState({ title, body, action, icon }: { title: string; body: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="grid place-items-center rounded-3xl border-2 border-dashed border-line px-6 py-16 text-center">
-      {icon && <div className="mb-5 text-pink [&_svg]:size-10">{icon}</div>}
+      {icon && <div className="mb-5 text-brand [&_svg]:size-10">{icon}</div>}
       <h2 className="text-4xl">{title}</h2>
       <div className="mt-3 max-w-md text-muted">{body}</div>
       {action && <div className="mt-6">{action}</div>}

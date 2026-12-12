@@ -144,7 +144,7 @@ export default function EventsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by event or venue"
-            className="h-14 w-full rounded-full bg-ink pl-14 pr-5 text-base text-paper ring-1 ring-inset ring-line placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-pink"
+            className="h-14 w-full rounded-full bg-surface pl-14 pr-5 text-base text-fg ring-1 ring-inset ring-line placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </label>
         <Button variant="secondary" size="lg" className="lg:hidden" onClick={() => setSheetOpen(true)} aria-label={`Filters${active.length ? `, ${active.length} active` : ''}`}>
@@ -164,9 +164,9 @@ export default function EventsPage() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => update({ category: c || null })}
-                className={cn('relative rounded-full px-4 py-2 text-sm font-semibold transition-colors', on ? 'text-pink-ink' : 'text-muted ring-1 ring-inset ring-line hover:text-paper')}
+                className={cn('relative rounded-full px-4 py-2 text-sm font-semibold transition-colors', on ? 'text-brand-ink' : 'text-muted ring-1 ring-inset ring-line hover:text-fg')}
               >
-                {on && <motion.span layoutId="cat-chip" className="absolute inset-0 -z-0 rounded-full bg-pink" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                {on && <motion.span layoutId="cat-chip" className="absolute inset-0 -z-0 rounded-full bg-brand" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                 <span className="relative">{c ? CATEGORY_LABEL[c] : 'All'}</span>
               </button>
             );
@@ -175,7 +175,7 @@ export default function EventsPage() {
       </div>
 
       {/* Desktop filters */}
-      <div className="mt-5 hidden rounded-[22px] bg-ink p-5 ring-1 ring-line lg:block">{filterControls}</div>
+      <div className="mt-5 hidden rounded-[22px] bg-surface p-5 ring-1 ring-line lg:block">{filterControls}</div>
 
       <Modal open={sheetOpen} onOpenChange={setSheetOpen} title="Filters" description="Narrow events by date, price and order.">
         {filterControls}
@@ -203,7 +203,7 @@ export default function EventsPage() {
               exit={{ opacity: 0, scale: 0.8 }}
               type="button"
               onClick={() => (f.key === 'q' ? setSearch('') : update({ [f.key]: null }))}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink-2 py-1.5 pl-3 pr-2 text-sm font-semibold ring-1 ring-line hover:ring-pink"
+              className="inline-flex items-center gap-1.5 rounded-full bg-raised py-1.5 pl-3 pr-2 text-sm font-semibold ring-1 ring-line hover:ring-brand"
               aria-label={`Remove filter ${f.label}`}
             >
               {f.label}
@@ -212,7 +212,7 @@ export default function EventsPage() {
           ))}
         </AnimatePresence>
         {!noFilters && (
-          <button type="button" onClick={clearAll} className="ml-1 text-sm font-semibold text-pink underline-offset-4 hover:underline">
+          <button type="button" onClick={clearAll} className="ml-1 text-sm font-semibold text-brand underline-offset-4 hover:underline">
             Clear all filters
           </button>
         )}

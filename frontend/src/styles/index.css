@@ -2,57 +2,70 @@
 @import '@fontsource-variable/big-shoulders-display';
 @import '@fontsource-variable/manrope';
 
-@custom-variant dark (&:where(:root:not(.light) *));
+@custom-variant dark (&:where(:root.dark *));
 
 /*
- * Eventra design tokens — "gig poster + ticket stub".
- * Riso duotone (pink + sunflower) printed on night ink. Light theme = the same poster on paper.
+ * Eventra design tokens — "box-office ticket stock".
+ * Beige card stock printed with a small set of riso inks: cobalt (actions), marigold
+ * (highlights), forest (available), cherry (sold out / destructive) and blush (decor).
+ * Dark theme = the same inks on espresso. All text pairs are WCAG AA (>= 4.5:1).
  */
 :root {
-  --night: #16123a; /* page */
-  --ink: #211c4f; /* raised surfaces, ticket body */
-  --ink-2: #2a2460; /* hover / inputs */
-  --line: #3a3378; /* hairlines, perforation */
-  --paper: #f6f4ff; /* primary text */
-  --muted: #b3aee0; /* secondary text (AA on night/ink) */
-  --pink: #ff4f9a; /* primary action, riso ink 1 */
-  --pink-ink: #1b0a1f; /* text on pink */
-  --sun: #ffc83d; /* availability, highlights, riso ink 2 */
-  --sun-ink: #2a1d00;
-  --ok: #3ddc97;
-  --bad: #ff6b6b;
-  --focus: #ffc83d;
-  color-scheme: dark;
-}
-
-:root.light {
-  --night: #f6f4ff;
-  --ink: #ffffff;
-  --ink-2: #eeebfb;
-  --line: #d9d4f2;
-  --paper: #16123a;
-  --muted: #554f86;
-  --pink: #c8175f;
-  --pink-ink: #ffffff;
-  --sun: #8a5a00;
-  --sun-ink: #ffffff;
-  --ok: #0f7a4f;
-  --bad: #c42b2b;
-  --focus: #c8175f;
+  --canvas: #eee5d5; /* page: sand */
+  --surface: #f8f3ea; /* cards, ticket body: linen */
+  --raised: #e4d9c6; /* inputs, hover: oat */
+  --line: #d3c5ae; /* hairlines, perforation */
+  --fg: #231b15; /* text: espresso */
+  --muted: #665848; /* secondary text */
+  --brand: #2340c8; /* cobalt ink — primary action */
+  --brand-ink: #f8f3ea; /* text on cobalt */
+  --sun: #eda62b; /* marigold ink — fills and highlights */
+  --sun-fg: #8a5300; /* marigold as text */
+  --sun-ink: #231b15; /* text on marigold */
+  --forest: #2c6a53;
+  --blush: #f1b9c0;
+  --ok: #2c6a53;
+  --bad: #b0263e;
+  --focus: #2340c8;
+  --shadow: 70 45 20; /* warm shadow rgb */
   color-scheme: light;
 }
 
+:root.dark {
+  --canvas: #1a1511;
+  --surface: #241e19;
+  --raised: #2f2721;
+  --line: #40362d;
+  --fg: #eee5d5;
+  --muted: #b5a893;
+  --brand: #93a5ff;
+  --brand-ink: #14110e;
+  --sun: #f2b23e;
+  --sun-fg: #f2b23e;
+  --sun-ink: #1a1511;
+  --forest: #3f8a6e;
+  --blush: #e7a3ad;
+  --ok: #6dc5a0;
+  --bad: #ff8a8a;
+  --focus: #f2b23e;
+  --shadow: 0 0 0;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-night: var(--night);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-line: var(--line);
-  --color-paper: var(--paper);
+  --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-pink: var(--pink);
-  --color-pink-ink: var(--pink-ink);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-sun: var(--sun);
+  --color-sun-fg: var(--sun-fg);
   --color-sun-ink: var(--sun-ink);
+  --color-forest: var(--forest);
+  --color-blush: var(--blush);
   --color-ok: var(--ok);
   --color-bad: var(--bad);
 
@@ -68,7 +81,7 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-night text-paper font-sans;
+    @apply bg-canvas text-fg font-sans;
     font-feature-settings: 'ss01', 'tnum';
   }
   h1,
@@ -89,8 +102,8 @@
     border-radius: 6px;
   }
   ::selection {
-    background: var(--pink);
-    color: var(--pink-ink);
+    background: var(--brand);
+    color: var(--brand-ink);
   }
 }
 
@@ -136,6 +149,12 @@
 }
 @keyframes pop {
   from { opacity: 0; transform: translate(-50%, -46%) scale(0.97); }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
 }
 @keyframes shimmer {
   to { background-position: -200% 0; }

@@ -11,7 +11,7 @@ import { plural } from '@/lib/format';
 
 const BURST = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2;
-  return { x: Math.cos(a) * (70 + (i % 3) * 22), y: Math.sin(a) * (70 + (i % 3) * 22), c: i % 2 ? 'var(--pink)' : 'var(--sun)', s: 6 + (i % 3) * 3 };
+  return { x: Math.cos(a) * (70 + (i % 3) * 22), y: Math.sin(a) * (70 + (i % 3) * 22), c: i % 2 ? 'var(--brand)' : 'var(--sun)', s: 6 + (i % 3) * 3 };
 });
 
 export default function BookingSuccessPage() {
@@ -46,7 +46,7 @@ export default function BookingSuccessPage() {
           ))}
           <motion.svg viewBox="0 0 96 96" className="size-24" aria-hidden initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}>
             <circle cx="48" cy="48" r="44" fill="var(--ok)" />
-            <motion.path d="M28 49 l13 13 l27 -28" fill="none" stroke="var(--night)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.25, duration: 0.45, ease: 'easeOut' }} />
+            <motion.path d="M28 49 l13 13 l27 -28" fill="none" stroke="var(--canvas)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.25, duration: 0.45, ease: 'easeOut' }} />
           </motion.svg>
         </div>
         <h1 className="mt-6 text-[clamp(3rem,8vw,5.5rem)] uppercase" tabIndex={-1}>Booking confirmed</h1>

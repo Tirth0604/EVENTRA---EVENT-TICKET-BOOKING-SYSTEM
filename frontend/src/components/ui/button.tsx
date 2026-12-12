@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-pink text-pink-ink shadow-[0_0_0_0_var(--pink)] hover:shadow-[0_8px_28px_-8px_var(--pink)]',
-        secondary: 'bg-ink-2 text-paper ring-1 ring-inset ring-line hover:bg-line',
-        ghost: 'text-paper hover:bg-ink-2',
-        outline: 'text-paper ring-1 ring-inset ring-paper/35 hover:ring-paper',
+        primary: 'bg-brand text-brand-ink shadow-[0_0_0_0_var(--brand)] hover:shadow-[0_8px_28px_-8px_var(--brand)]',
+        secondary: 'bg-raised text-fg ring-1 ring-inset ring-line hover:bg-line',
+        ghost: 'text-fg hover:bg-raised',
+        outline: 'text-fg ring-1 ring-inset ring-fg/35 hover:ring-fg',
         danger: 'bg-bad text-white hover:brightness-110',
         sun: 'bg-sun text-sun-ink hover:brightness-105',
       },

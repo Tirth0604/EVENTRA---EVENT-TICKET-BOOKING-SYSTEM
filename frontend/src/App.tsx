@@ -73,7 +73,7 @@ export default function App() {
               theme="system"
               toastOptions={{
                 classNames: {
-                  toast: '!bg-ink !text-paper !ring-1 !ring-line !border-0 !rounded-2xl !font-sans',
+                  toast: '!bg-surface !text-fg !ring-1 !ring-line !border-0 !rounded-2xl !font-sans',
                   description: '!text-muted',
                 },
               }}

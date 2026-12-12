@@ -76,7 +76,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
   }
 
   const summary = (
-    <div className="rounded-[22px] bg-ink p-6 ring-1 ring-line">
+    <div className="rounded-[22px] bg-surface p-6 ring-1 ring-line">
       <div className="flex items-baseline justify-between">
         <span className="text-muted">Per ticket</span>
         <span className="font-display text-4xl font-black">{formatINR(event.ticketPrice)}</span>
@@ -96,7 +96,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
           <div className="mt-6"><QuantitySelector value={qty} max={maxQty} onChange={setQty} /></div>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
             <span className="font-semibold">Total</span>
-            <span className="font-display text-4xl font-black text-pink" aria-live="polite">{formatINR(total)}</span>
+            <span className="font-display text-4xl font-black text-brand" aria-live="polite">{formatINR(total)}</span>
           </div>
           <p className="mt-1 text-right text-sm text-muted">{qty} × {formatINR(event.ticketPrice)}, no booking fees</p>
           <Button size="lg" className="mt-5 w-full" onClick={() => setOpenBooking(true)}>Review booking</Button>
@@ -110,13 +110,13 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
       {/* Poster hero */}
       <div className="relative">
         <Poster src={event.imageUrl} alt={`${event.name} at ${event.venue}`} code={event.eventCode} category={event.category} width={1600} eager className="h-[48vh] min-h-[320px] w-full sm:h-[58vh]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-night/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-canvas/10" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-[1400px] px-5 pb-8 sm:px-8">
-            <Link to="/events" className="mb-6 inline-flex items-center gap-2 rounded-full bg-night/60 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-night">
+            <Link to="/events" className="mb-6 inline-flex items-center gap-2 rounded-full bg-canvas/60 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-canvas">
               <ArrowLeft className="size-4" aria-hidden /> All events
             </Link>
-            <p className="text-lg font-semibold text-sun">{CATEGORY_LABEL[event.category]}</p>
+            <p className="text-lg font-semibold text-sun-fg">{CATEGORY_LABEL[event.category]}</p>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -149,7 +149,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
 
       {/* Mobile sticky CTA */}
       {!blocked && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-night/90 p-4 backdrop-blur-xl lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/90 p-4 backdrop-blur-xl lg:hidden">
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="font-display text-2xl font-black leading-none">{formatINR(total)}</div>
@@ -167,12 +167,12 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
         title="Confirm your booking"
         description="Check the details below. Your seats are only reserved once you confirm."
       >
-        <div className="notch-b rounded-t-2xl bg-ink-2 p-5">
+        <div className="notch-b rounded-t-2xl bg-raised p-5">
           <p className="font-display text-3xl font-black uppercase leading-none">{event.name}</p>
           <p className="mt-2 text-sm text-muted">{formatDate(event.startsAt, { weekday: 'short' })}, {formatTime(event.startsAt)} IST</p>
           <p className="text-sm text-muted">{event.venue}</p>
         </div>
-        <div className="notch-t relative rounded-b-2xl bg-ink-2 p-5">
+        <div className="notch-t relative rounded-b-2xl bg-raised p-5">
           <div className="perforation absolute inset-x-4 top-0" aria-hidden />
           <QuantitySelector value={qty} max={maxQty} onChange={(n) => { setQty(n); setConflict(null); }} disabled={book.isPending} />
           <dl className="mt-5 grid gap-2 text-[15px]">
@@ -181,12 +181,12 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
             <div className="flex justify-between"><dt className="text-muted">Available now</dt><dd>{plural(event.seatsAvailable, 'seat')}</dd></div>
             <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
               <dt className="font-semibold">Total</dt>
-              <dd className="font-display text-4xl font-black text-pink">{formatINR(total)}</dd>
+              <dd className="font-display text-4xl font-black text-brand">{formatINR(total)}</dd>
             </div>
           </dl>
         </div>
         {conflict && (
-          <p role="alert" className="mt-4 rounded-xl bg-sun/15 px-4 py-3 text-sm font-semibold text-sun ring-1 ring-sun/40">{conflict}</p>
+          <p role="alert" className="mt-4 rounded-xl bg-sun/15 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun/40">{conflict}</p>
         )}
         <p className="mt-4 text-sm text-muted">No payment is taken in this demo. The total is confirmed by the server when you book.</p>
         <Button size="lg" className="mt-5 w-full" onClick={confirm} loading={book.isPending} disabled={event.seatsAvailable === 0}>
@@ -202,8 +202,8 @@ function SeatMeter({ event }: { event: EventItem }) {
   const pct = event.totalSeats ? (sold / event.totalSeats) * 100 : 0;
   return (
     <div className="mt-4">
-      <div className="h-2 overflow-hidden rounded-full bg-ink-2" role="meter" aria-valuemin={0} aria-valuemax={event.totalSeats} aria-valuenow={sold} aria-label="Seats sold">
-        <motion.div className="h-full rounded-full bg-gradient-to-r from-sun to-pink" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
+      <div className="h-2 overflow-hidden rounded-full bg-raised" role="meter" aria-valuemin={0} aria-valuemax={event.totalSeats} aria-valuenow={sold} aria-label="Seats sold">
+        <motion.div className="h-full rounded-full bg-gradient-to-r from-sun to-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
       </div>
       <p className="mt-2 text-sm text-muted">{plural(sold, 'seat')} booked of {event.totalSeats.toLocaleString('en-IN')}</p>
     </div>
@@ -212,8 +212,8 @@ function SeatMeter({ event }: { event: EventItem }) {
 
 function Fact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 rounded-2xl bg-ink p-5 ring-1 ring-line">
-      <span className="text-pink [&_svg]:size-6" aria-hidden>{icon}</span>
+    <div className="flex gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
+      <span className="text-brand [&_svg]:size-6" aria-hidden>{icon}</span>
       <div>
         <dt className="text-sm text-muted">{label}</dt>
         <dd className="mt-0.5 text-lg font-semibold">{children}</dd>

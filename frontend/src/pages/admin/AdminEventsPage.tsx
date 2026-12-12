@@ -50,7 +50,7 @@ export default function AdminEventsPage() {
     const on = sortBy === field;
     return (
       <th scope="col" className={cn('px-4 py-3 font-semibold', className)} aria-sort={on ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button className="inline-flex items-center gap-1 hover:text-paper" onClick={() => set({ sortBy: field, sortOrder: on && sortOrder === 'asc' ? 'desc' : 'asc' })}>
+        <button className="inline-flex items-center gap-1 hover:text-fg" onClick={() => set({ sortBy: field, sortOrder: on && sortOrder === 'asc' ? 'desc' : 'asc' })}>
           {label}
           {on ? (sortOrder === 'asc' ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />) : null}
         </button>
@@ -75,7 +75,7 @@ export default function AdminEventsPage() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); if (page !== 1) set({ page: null }); }}
             placeholder="Search name, venue or code"
-            className="h-12 w-full rounded-xl bg-ink-2 pl-11 pr-4 ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-pink"
+            className="h-12 w-full rounded-xl bg-raised pl-11 pr-4 ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </label>
         <SelectField label="Status" hideLabel value={status} onChange={(e) => set({ status: e.target.value === 'all' ? null : e.target.value })}>
@@ -102,7 +102,7 @@ export default function AdminEventsPage() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className={cn('hidden overflow-x-auto rounded-[22px] bg-ink ring-1 ring-line lg:block', query.isPlaceholderData && 'opacity-60')}>
+          <div className={cn('hidden overflow-x-auto rounded-[22px] bg-surface ring-1 ring-line lg:block', query.isPlaceholderData && 'opacity-60')}>
             <table className="w-full min-w-[1000px] text-left text-[15px]">
               <thead className="border-b border-line text-sm text-muted">
                 <tr>
@@ -118,7 +118,7 @@ export default function AdminEventsPage() {
               <tbody>
                 <AnimatePresence initial={false}>
                   {items.map((e, i) => (
-                    <motion.tr key={e.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: i * 0.02 }} className="border-b border-line/60 last:border-0 hover:bg-ink-2/60">
+                    <motion.tr key={e.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: i * 0.02 }} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
                       <td className="max-w-[280px] px-4 py-3">
                         <div className="truncate font-semibold">{e.name}</div>
                         <div className="truncate text-sm text-muted">{e.eventCode} · {e.venue}</div>
@@ -142,7 +142,7 @@ export default function AdminEventsPage() {
           {/* Mobile cards */}
           <ul className="grid gap-3 lg:hidden">
             {items.map((e) => (
-              <li key={e.id} className="rounded-[18px] bg-ink p-4 ring-1 ring-line">
+              <li key={e.id} className="rounded-[18px] bg-surface p-4 ring-1 ring-line">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{e.name}</p>
@@ -233,7 +233,7 @@ export function AddSeatsDialog({ event, onClose }: { event: AdminEventItem | nul
 
 function Preview({ label, from, to }: { label: string; from: number; to: number | null }) {
   return (
-    <div className="rounded-xl bg-ink-2 p-4">
+    <div className="rounded-xl bg-raised p-4">
       <dt className="text-muted">{label}</dt>
       <dd className="mt-1 font-display text-2xl font-black">
         {from.toLocaleString('en-IN')}
@@ -264,7 +264,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: { event: AdminE
       open={!!event}
       onOpenChange={(o) => { if (!o) { setError(null); onClose(); } }}
       title="Delete this event?"
-      description={<>This removes <strong className="text-paper">{event?.name}</strong> from discovery. Events with confirmed bookings can’t be deleted.</>}
+      description={<>This removes <strong className="text-fg">{event?.name}</strong> from discovery. Events with confirmed bookings can’t be deleted.</>}
       cancelLabel="Keep event"
       confirmLabel="Delete event"
       destructive

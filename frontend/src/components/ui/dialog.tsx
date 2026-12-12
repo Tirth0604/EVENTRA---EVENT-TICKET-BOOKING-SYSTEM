@@ -23,7 +23,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
           <D.Portal forceMount>
             <D.Overlay asChild forceMount>
               <motion.div
-                className="fixed inset-0 z-50 bg-[#0a0820]/70 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -32,7 +32,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
             <D.Content asChild forceMount>
               <motion.div
                 className={cn(
-                  'fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-ink p-6 ring-1 ring-line sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-[10vh] sm:ml-[calc(min(92vw,520px)/-2)] sm:max-h-[80vh] sm:w-[min(92vw,520px)] sm:rounded-3xl sm:p-8',
+                  'fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-surface p-6 ring-1 ring-line sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-[10vh] sm:ml-[calc(min(92vw,520px)/-2)] sm:max-h-[80vh] sm:w-[min(92vw,520px)] sm:rounded-3xl sm:p-8',
                   className,
                 )}
                 initial={{ opacity: 0, y: 40 }}
@@ -82,8 +82,8 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
   return (
     <AD.Root open={open} onOpenChange={onOpenChange}>
       <AD.Portal>
-        <AD.Overlay className="fixed inset-0 z-50 bg-[#0a0820]/70 backdrop-blur-sm data-[state=open]:animate-[fade_.2s_ease]" />
-        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-ink p-7 ring-1 ring-line data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
+        <AD.Overlay className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm data-[state=open]:animate-[fade_.2s_ease]" />
+        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-7 ring-1 ring-line data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
           <AD.Title className="font-display text-3xl font-extrabold leading-none">{title}</AD.Title>
           <AD.Description asChild>
             <div className="mt-3 text-[15px] leading-relaxed text-muted">{description}</div>

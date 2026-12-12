@@ -50,16 +50,16 @@ function SiteFooter() {
           <p className="mt-4 max-w-sm text-muted">Discover. Book. Experience. Concerts, conferences, sports and theatre across India, with live seat availability.</p>
         </div>
         <nav aria-label="Footer">
-          <h2 className="mb-3 font-sans text-sm font-bold text-paper">Explore</h2>
+          <h2 className="mb-3 font-sans text-sm font-bold text-fg">Explore</h2>
           <ul className="grid gap-2 text-muted">
-            <li><Link className="hover:text-paper" to="/events">All events</Link></li>
-            <li><Link className="hover:text-paper" to="/events?category=CONCERT">Concerts</Link></li>
-            <li><Link className="hover:text-paper" to="/events?category=SPORTS">Sports</Link></li>
-            <li><Link className="hover:text-paper" to="/bookings">My bookings</Link></li>
+            <li><Link className="hover:text-fg" to="/events">All events</Link></li>
+            <li><Link className="hover:text-fg" to="/events?category=CONCERT">Concerts</Link></li>
+            <li><Link className="hover:text-fg" to="/events?category=SPORTS">Sports</Link></li>
+            <li><Link className="hover:text-fg" to="/bookings">My bookings</Link></li>
           </ul>
         </nav>
         <div className="text-sm text-muted">
-          <h2 className="mb-3 font-sans text-sm font-bold text-paper">About this demo</h2>
+          <h2 className="mb-3 font-sans text-sm font-bold text-fg">About this demo</h2>
           <p>Eventra is an assessment project. No payments are taken; bookings reserve seats only. Event photography from Unsplash.</p>
         </div>
       </div>

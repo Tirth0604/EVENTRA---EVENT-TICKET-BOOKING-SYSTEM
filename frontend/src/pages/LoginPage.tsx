@@ -45,7 +45,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      intro={<>New to Eventra? <Link to="/register" className="font-semibold text-pink underline-offset-4 hover:underline">Create an account</Link></>}
+      intro={<>New to Eventra? <Link to="/register" className="font-semibold text-brand underline-offset-4 hover:underline">Create an account</Link></>}
       image="https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=1400&q=75"
       caption="Your seats are waiting."
     >
