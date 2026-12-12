@@ -1,0 +1,84 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { bookViaApi, createEvent, login, USER } from './helpers';
+
+async function noAxeViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.html.slice(0, 200)}`).slice(0, 3).join(', ')}`)).toEqual([]);
+}
+
+test.describe('accessibility (axe, WCAG 2.1 AA)', () => {
+  for (const path of ['/', '/login', '/register', '/terms', '/privacy', '/support']) {
+    test(`public page ${path}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await noAxeViolations(page);
+    });
+  }
+
+  test('signed-in pages: events, event detail with booking dialog, bookings, account', async ({ page, request }) => {
+    const event = await createEvent(request, 'A11y', 30);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await login(page, USER);
+    for (const path of ['/events', `/events/${event.id}`, '/bookings', '/account']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await noAxeViolations(page);
+    }
+    await page.goto(`/events/${event.id}`);
+    await page.getByRole('button', { name: 'Review booking' }).filter({ visible: true }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // let the fade-in finish: axe measures contrast at the current opacity
+    await expect.poll(() => page.getByRole('dialog').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await noAxeViolations(page);
+  });
+});
+
+test('keyboard only: open an event from the list and reach the booking dialog', async ({ page, request, isMobile }) => {
+  test.skip(isMobile, 'keyboard journey is a desktop check');
+  const event = await createEvent(request, 'Keys', 10);
+  await login(page, USER);
+  await page.goto(`/events?q=${encodeURIComponent(event.name)}`);
+  const link = page.getByRole('link', { name: event.name, exact: true });
+  await expect(link).toBeVisible();
+  for (let i = 0; i < 60 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: event.name })).toBeVisible();
+  const review = page.getByRole('button', { name: 'Review booking' }).filter({ visible: true }).first();
+  await review.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Confirm your booking' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('200% zoom (half-size viewport): pages reflow without horizontal scrolling', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop zoom check');
+  await page.setViewportSize({ width: 720, height: 450 }); // 1440x900 at 200%
+  await login(page, USER);
+  for (const path of ['/events', '/bookings', '/account', '/terms']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('offline: a booking page says the connection dropped and recovers on retry', async ({ page, context, request }) => {
+  const event = await createEvent(request, 'Offline', 10);
+  await bookViaApi(request, USER, event.id, 1, 49900);
+  await login(page, USER);
+  await page.goto('/bookings');
+  const link = page.getByRole('link', { name: event.name }).first();
+  await expect(link).toBeVisible();
+  await context.setOffline(true);
+  await link.click(); // in-app navigation: the booking request fails with no network
+  await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText(event.name).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeHidden();
+});

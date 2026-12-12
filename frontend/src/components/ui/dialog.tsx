@@ -82,8 +82,8 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
   return (
     <AD.Root open={open} onOpenChange={onOpenChange}>
       <AD.Portal>
-        <AD.Overlay className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm data-[state=open]:animate-[fade_.2s_ease]" />
-        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-7 ring-1 ring-line data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
+        <AD.Overlay className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm motion-reduce:animate-none data-[state=open]:animate-[fade_.2s_ease]" />
+        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-7 ring-1 ring-line motion-reduce:animate-none data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
           <AD.Title className="font-display text-3xl font-extrabold leading-none">{title}</AD.Title>
           <AD.Description asChild>
             <div className="mt-3 text-[15px] leading-relaxed text-muted">{description}</div>

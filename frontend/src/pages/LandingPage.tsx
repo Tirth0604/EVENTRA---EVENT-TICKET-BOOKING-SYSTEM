@@ -146,10 +146,12 @@ export default function LandingPage() {
               { icon: CalendarX2, bg: 'bg-fg text-canvas', t: 'Change of plans?', b: 'Cancel any booking before the event starts and your seats go straight back on sale.' },
             ].map((f) => (
               <div key={f.t}>
+                {/* the icon lives inside <dt>: a <dl> group may only hold dt/dd */}
+                <dt className="text-lg font-bold">
                 <span className={cn('mb-5 grid size-12 place-items-center rounded-full', f.bg)}>
                   <f.icon className="size-5" aria-hidden />
                 </span>
-                <dt className="text-lg font-bold">{f.t}</dt>
+                {f.t}</dt>
                 <dd className="mt-2 leading-relaxed text-muted">{f.b}</dd>
               </div>
             ))}

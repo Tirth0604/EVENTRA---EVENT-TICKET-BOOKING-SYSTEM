@@ -91,9 +91,11 @@ export function SiteHeader() {
           {user ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button data-nav-in style={{ '--i': items.length + 2 } as React.CSSProperties} className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line transition-colors hover:bg-raised md:flex" aria-label={`Account menu for ${user.name}`}>
-                  <span className="grid size-8 place-items-center rounded-full bg-sun font-display text-base font-extrabold text-sun-ink">{initials(user.name)}</span>
+                <button data-nav-in style={{ '--i': items.length + 2 } as React.CSSProperties} className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line transition-colors hover:bg-raised md:flex">
+                  {/* Accessible name starts with the visible first name (WCAG 2.5.3 label in name). */}
+                  <span aria-hidden className="grid size-8 place-items-center rounded-full bg-sun font-display text-base font-extrabold text-sun-ink">{initials(user.name)}</span>
                   <span className="max-w-32 truncate text-sm font-semibold">{user.name.split(' ')[0]}</span>
+                  <span className="sr-only">, account menu</span>
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>

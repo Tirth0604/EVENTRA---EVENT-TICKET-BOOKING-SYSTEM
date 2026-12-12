@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -20,8 +21,24 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
 }
 
+/** A page's code couldn't be downloaded: no connection, or a deploy replaced the old files. */
+const isLoadFailure = (e: unknown) =>
+  !navigator.onLine || /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(String((e as Error)?.message ?? e));
+
 /** Shown by the router when a page throws while rendering. Offers a way out that doesn't depend on the broken URL. */
 export function RouteError() {
+  const error = useRouteError();
+  if (isLoadFailure(error)) {
+    return (
+      <div className="mx-auto grid min-h-[70vh] max-w-xl place-items-center px-6 text-center">
+        <div>
+          <h1 className="text-6xl uppercase">{navigator.onLine ? 'Couldn’t load this page' : 'You’re offline'}</h1>
+          <p className="mt-4 text-muted">This page couldn’t be downloaded. Check your connection, then try again.</p>
+          <Button className="mt-8" onClick={() => location.reload()}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto grid min-h-[70vh] max-w-xl place-items-center px-6 text-center">
       <div>

@@ -3,17 +3,20 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
+// The API the dev/preview servers proxy /api to (e2e runs point it at an isolated instance).
+const API_TARGET = process.env.API_PROXY_TARGET ?? 'http://localhost:4000';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   envDir: '..', // one .env at the repo root for backend + frontend
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     port: 5173,
-    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false } },
+    proxy: { '/api': { target: API_TARGET, changeOrigin: false } },
   },
   preview: {
     port: 4173,
-    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false } },
+    proxy: { '/api': { target: API_TARGET, changeOrigin: false } },
   },
   build: {
     rollupOptions: {

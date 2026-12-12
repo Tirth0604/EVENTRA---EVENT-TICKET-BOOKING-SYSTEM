@@ -90,10 +90,12 @@ jobs:
         run: |
           npx -w backend prisma migrate deploy
           (cd backend && npx tsx prisma/seed.ts)
-      - run: npx -w e2e playwright install --with-deps chromium
+      - run: npx -w e2e playwright install --with-deps chromium firefox webkit
       # The dev scripts read ../.env; CI passes everything through the environment instead.
       - run: touch .env
       - run: npm test -w e2e
+        env:
+          AUTH_RATE_LIMIT_MAX: 1000 # the suite signs in many times across three browsers
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

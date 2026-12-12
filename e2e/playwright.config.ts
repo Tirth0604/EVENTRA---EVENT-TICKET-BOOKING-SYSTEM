@@ -18,7 +18,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    // WebKit is the closest automated stand-in for Safari; real iOS Safari still needs a manual pass.
+    { name: 'webkit-mobile', use: { ...devices['iPhone 13'] } },
+  ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : [

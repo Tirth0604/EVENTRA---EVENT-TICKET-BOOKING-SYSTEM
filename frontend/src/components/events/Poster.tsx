@@ -40,8 +40,8 @@ export function Poster({
         />
       ) : (
         <div
-          role="img"
-          aria-label={alt}
+          // An empty alt means decorative (e.g. beside the event name): hide it instead of an unnamed image.
+          {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
           className="absolute inset-0 grid place-items-end p-5"
           style={{
             background: `radial-gradient(circle at ${20 + (seed % 60)}% ${30 + (seed % 40)}%, var(--brand) 0 18%, transparent 19%), radial-gradient(circle at ${70 - (seed % 30)}% 70%, var(--sun) 0 14%, transparent 15%), var(--surface)`,

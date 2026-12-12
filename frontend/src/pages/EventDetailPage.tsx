@@ -241,12 +241,13 @@ function SeatMeter({ event }: { event: EventItem }) {
 
 function Fact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
-      <span className="text-brand [&_svg]:size-6" aria-hidden>{icon}</span>
-      <div>
-        <dt className="text-sm text-muted">{label}</dt>
-        <dd className="mt-0.5 text-lg font-semibold">{children}</dd>
-      </div>
+    // Only dt/dd directly inside each <dl> group; the icon is positioned, not a sibling.
+    <div className="relative rounded-2xl bg-surface p-5 pl-[3.75rem] ring-1 ring-line">
+      <dt className="text-sm text-muted">
+        <span className="absolute left-5 top-5 text-brand [&_svg]:size-6" aria-hidden>{icon}</span>
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-lg font-semibold">{children}</dd>
     </div>
   );
 }
