@@ -6,6 +6,8 @@ import { isUuid } from '../../utils/ids.js';
 import { eventNotFound } from '../events/service.js';
 import { presentBooking } from './presenter.js';
 import { generateBookingReference } from './reference.js';
+import type { MyBookingsInput } from './schemas.js';
+import { paginate } from '../../utils/pagination.js';
 
 function isRawUniqueViolation(e: unknown) {
   return (
@@ -64,7 +66,78 @@ export function createBookingService(db: Db, clock: Clock) {
     );
   }
 
+  const bookingNotFound = () => AppError.notFound('BOOKING_NOT_FOUND', 'Booking not found.');
+
+  /**
+   * Cancels and restores inventory in ONE statement. The UPDATE on bookings only matches a
+   * CONFIRMED booking owned by the caller whose event has not started; a concurrent duplicate
+   * cancel waits for the row lock, re-checks status = CONFIRMED, and matches nothing — so seats
+   * are restored exactly once. Lock order is always booking row → event row.
+   */
+  async function cancelAtomically(userId: string, bookingId: string, now: Date) {
+    return db.$queryRaw<{ id: string }[]>`
+      WITH cancelled AS (
+        UPDATE bookings b
+           SET status = 'CANCELLED'::"BookingStatus", cancelled_at = ${now}, updated_at = ${now}
+          FROM events e
+         WHERE b.id = ${bookingId}::uuid
+           AND b.user_id = ${userId}::uuid
+           AND b.status = 'CONFIRMED'
+           AND e.id = b.event_id
+           AND e.starts_at > ${now}
+     RETURNING b.id, b.event_id, b.tickets
+      ), restored AS (
+        UPDATE events
+           SET seats_available = events.seats_available + cancelled.tickets, updated_at = ${now}
+          FROM cancelled
+         WHERE events.id = cancelled.event_id
+     RETURNING events.id
+      )
+      SELECT cancelled.id FROM cancelled JOIN restored ON restored.id = cancelled.event_id`;
+  }
+
   return {
+    async cancel(userId: string, bookingId: string) {
+      if (!isUuid(bookingId)) throw bookingNotFound();
+      const now = clock();
+      const [row] = await cancelAtomically(userId, bookingId, now);
+      const booking = await db.booking.findFirst({ where: { id: bookingId, userId }, include: { event: true } });
+      if (!booking) throw bookingNotFound();
+      if (!row) {
+        if (booking.status === 'CANCELLED') {
+          throw AppError.conflict('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled.');
+        }
+        throw AppError.conflict('CANCELLATION_NOT_ALLOWED', 'This event has already started, so the booking can no longer be cancelled.');
+      }
+      return presentBooking(booking, now);
+    },
+
+    async getForUser(userId: string, bookingId: string) {
+      if (!isUuid(bookingId)) throw bookingNotFound();
+      const booking = await db.booking.findFirst({ where: { id: bookingId, userId }, include: { event: true } });
+      if (!booking) throw bookingNotFound();
+      return presentBooking(booking, clock());
+    },
+
+    async listForUser(userId: string, q: MyBookingsInput) {
+      const now = clock();
+      const where: Prisma.BookingWhereInput = { userId };
+      if (q.scope === 'cancelled') where.status = 'CANCELLED';
+      if (q.scope === 'upcoming') Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { gt: now } } });
+      if (q.scope === 'past') Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { lte: now } } });
+      const [total, rows] = await db.$transaction([
+        db.booking.count({ where }),
+        db.booking.findMany({
+          where,
+          include: { event: true },
+          orderBy: [{ bookedAt: q.sortOrder }, { id: q.sortOrder }],
+          skip: (q.page - 1) * q.limit,
+          take: q.limit,
+        }),
+      ]);
+      return { items: rows.map((b) => presentBooking(b, now)), pagination: paginate(q.page, q.limit, total) };
+    },
+
     async book(userId: string, eventId: string, tickets: number) {
       if (!isUuid(eventId)) throw eventNotFound();
       const now = clock();

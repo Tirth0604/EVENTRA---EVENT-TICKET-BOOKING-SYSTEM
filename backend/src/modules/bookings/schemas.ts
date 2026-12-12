@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../events/schemas.js';
+import { paginationSchema } from '../../utils/pagination.js';
 
 const QUANTITY_MESSAGE = `Tickets must be a whole number between 1 and ${LIMITS.maxTicketsPerBooking}.`;
 
@@ -14,3 +15,11 @@ export const bookTicketsSchema = z
   .strict();
 
 export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
+
+export const myBookingsSchema = z.object({
+  scope: z.enum(['all', 'upcoming', 'past', 'cancelled']).default('all'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  ...paginationSchema,
+});
+
+export type MyBookingsInput = z.infer<typeof myBookingsSchema>;
