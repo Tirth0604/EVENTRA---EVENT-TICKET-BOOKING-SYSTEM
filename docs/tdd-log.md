@@ -1,0 +1,7 @@
+# TDD log
+
+Real `vitest` outcomes recorded at each RED / GREEN step (copied from the terminal at the time of the commit).
+
+| Cycle | Phase | Command | Result |
+|---|---|---|---|
+| Registration | RED | `vitest run tests/integration/auth.register.test.ts` | 14 failed / 0 passed — `expected 404 to be 201` (route missing) |
