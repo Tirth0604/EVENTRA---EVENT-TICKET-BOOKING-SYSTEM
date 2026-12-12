@@ -84,7 +84,7 @@ describe('POST /api/events/:id/book', () => {
     ['string', { tickets: '2' }],
     ['null', { tickets: null }],
     ['missing', {}],
-    ['above per-booking limit', { tickets: 21 }],
+    ['above the largest possible event', { tickets: 1_000_001 }],
     ['integer overflow', { tickets: 2 ** 31 }],
     ['unsafe integer', { tickets: Number.MAX_SAFE_INTEGER + 2 }],
   ])(
