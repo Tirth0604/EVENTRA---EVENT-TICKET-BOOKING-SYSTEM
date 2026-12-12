@@ -3,6 +3,8 @@ import type { Env } from './config/env.js';
 import type { Db } from './database/prisma.js';
 import type { Clock } from './utils/clock.js';
 import { ok } from './utils/http.js';
+import { createAuthService } from './modules/auth/service.js';
+import { authRoutes } from './modules/auth/routes.js';
 
 export interface RouteDeps {
   db: Db;
@@ -22,6 +24,8 @@ export function buildRoutes({ db }: RouteDeps) {
       res.status(503).json({ success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' } });
     }
   });
+
+  router.use('/auth', authRoutes(createAuthService(db)));
 
   return router;
 }
