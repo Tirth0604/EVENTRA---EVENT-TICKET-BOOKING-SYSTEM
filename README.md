@@ -1,6 +1,6 @@
 # Eventra — Discover. Book. Experience.
 
-An event ticket booking system: people browse upcoming concerts, matches, plays and talks, see live seat counts and book tickets; administrators manage the event catalogue. Built for the Incubyte TDD kata with a test-first backend.
+An event ticket booking system: people browse upcoming concerts, matches, plays and talks, see how many seats are left and book tickets; administrators manage the event catalogue. Built for the Incubyte TDD kata with a test-first backend.
 
 | | |
 |---|---|
@@ -19,7 +19,7 @@ An event ticket booking system: people browse upcoming concerts, matches, plays 
 - Register and log in (Argon2id-hashed passwords, 2-hour JWT in an HttpOnly `SameSite=Strict` cookie).
 - Browse and search events by name or venue, and filter by category, date range (IST days) and price. Results are paginated and sortable.
 - Event pages show live availability. Sold-out and already-started events can't be booked, and the UI says why.
-- Book 1–20 tickets with an exact total preview, then get a booking reference.
+- Book any number of tickets up to the seats left, with an exact total preview; retries never double-book and a price change asks you to confirm again.
 - My bookings: upcoming, past and cancelled tabs, booking detail, a calendar (.ics) download, and cancellation before the event starts.
 
 **Administrators**
@@ -77,7 +77,7 @@ There is no public admin sign-up. Administrators come only from the seed script,
 
 ```bash
 cp .env.example .env            # set JWT_SECRET, POSTGRES_PASSWORD, SEED_* passwords
-docker compose up --build       # http://localhost:8080
+docker compose up --build       # http://localhost:8080 (local preview; production setup: docs/operations.md)
 docker compose run --rm seed    # optional demo data
 ```
 
