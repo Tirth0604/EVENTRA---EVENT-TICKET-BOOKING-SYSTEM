@@ -13,12 +13,20 @@ export interface Mailer {
   send(msg: MailMessage): Promise<void>;
 }
 
-/** SMTP mailer (Gmail works with an App Password). Without SMTP_HOST, emails are written to the log instead. */
+/**
+ * SMTP mailer (Gmail works with an App Password). Without SMTP_HOST (local development only;
+ * production refuses to start) emails are logged instead: metadata only, because bodies hold
+ * single-use links. In development the body is logged too so you can click the links.
+ */
 export function createMailer(env: Env): Mailer {
   if (!env.SMTP_HOST) {
     return {
       async send(msg) {
-        logger.info({ to: msg.to, subject: msg.subject, text: msg.text }, 'Email not sent (SMTP_HOST is not set)');
+        const body = env.NODE_ENV === 'development' ? { text: msg.text } : {};
+        logger.info(
+          { to: msg.to, subject: msg.subject, ...body },
+          'Email not sent (SMTP_HOST is not set)',
+        );
       },
     };
   }
@@ -33,9 +41,4 @@ export function createMailer(env: Env): Mailer {
       await transport.sendMail({ from: env.MAIL_FROM, ...msg });
     },
   };
-}
-
-/** Sends without blocking the request; a mail failure must never fail login or sign-up. */
-export function deliver(mailer: Mailer, msg: MailMessage) {
-  mailer.send(msg).catch((err: unknown) => logger.error({ err, to: msg.to, subject: msg.subject }, 'Email delivery failed'));
 }

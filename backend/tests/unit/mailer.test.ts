@@ -3,7 +3,12 @@ import { createMailer } from '../../src/modules/mail/mailer.js';
 import { logger } from '../../src/utils/logger.js';
 import { testEnv } from '../fixtures/app.js';
 
-const msg = { to: 'a@example.com', subject: 'Reset', text: 'https://x/reset-password?token=SECRET', html: '<a>SECRET</a>' };
+const msg = {
+  to: 'a@example.com',
+  subject: 'Reset',
+  text: 'https://x/reset-password?token=SECRET',
+  html: '<a>SECRET</a>',
+};
 afterEach(() => vi.restoreAllMocks());
 
 describe('mailer without SMTP', () => {

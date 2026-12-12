@@ -15,8 +15,12 @@ beforeEach(async () => {
 });
 
 const book = (eventId: string, body: unknown, t = token, a = app) =>
-  request(a).post(`/api/events/${eventId}/book`).set(bearer(t)).send(body as object);
-const seatsOf = async (id: string) => (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
+  request(a)
+    .post(`/api/events/${eventId}/book`)
+    .set(bearer(t))
+    .send(body as object);
+const seatsOf = async (id: string) =>
+  (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
 
 describe('POST /api/events/:id/book', () => {
   it('books 3 tickets at ₹500: total ₹1,500, 7 seats remain, CONFIRMED', async () => {
@@ -36,7 +40,13 @@ describe('POST /api/events/:id/book', () => {
     expect(await seatsOf(event.id)).toBe(7);
 
     const stored = await testDb.booking.findFirstOrThrow({ where: { eventId: event.id } });
-    expect(stored).toMatchObject({ userId, tickets: 3, totalPrice: 150000, unitTicketPrice: 50000, status: 'CONFIRMED' });
+    expect(stored).toMatchObject({
+      userId,
+      tickets: 3,
+      totalPrice: 150000,
+      unitTicketPrice: 50000,
+      status: 'CONFIRMED',
+    });
     expect(stored.bookedAt).toBeInstanceOf(Date);
   });
 
@@ -77,19 +87,28 @@ describe('POST /api/events/:id/book', () => {
     ['above per-booking limit', { tickets: 21 }],
     ['integer overflow', { tickets: 2 ** 31 }],
     ['unsafe integer', { tickets: Number.MAX_SAFE_INTEGER + 2 }],
-  ])('rejects %s quantity with 400 INVALID_TICKET_QUANTITY without touching seats', async (_l, body) => {
-    const event = await createEvent({ totalSeats: 50 });
-    const res = await book(event.id, body);
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('INVALID_TICKET_QUANTITY');
-    expect(await seatsOf(event.id)).toBe(50);
-    expect(await testDb.booking.count()).toBe(0);
-  });
+  ])(
+    'rejects %s quantity with 400 INVALID_TICKET_QUANTITY without touching seats',
+    async (_l, body) => {
+      const event = await createEvent({ totalSeats: 50 });
+      const res = await book(event.id, body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('INVALID_TICKET_QUANTITY');
+      expect(await seatsOf(event.id)).toBe(50);
+      expect(await testDb.booking.count()).toBe(0);
+    },
+  );
 
   it('ignores client-supplied prices, totals, status and user ids (rejects unknown fields)', async () => {
     const event = await createEvent({ ticketPrice: 50000 });
     const other = await createUser();
-    const res = await book(event.id, { tickets: 1, totalPrice: 1, ticketPrice: 1, status: 'CANCELLED', userId: other.user.id });
+    const res = await book(event.id, {
+      tickets: 1,
+      totalPrice: 1,
+      ticketPrice: 1,
+      status: 'CANCELLED',
+      userId: other.user.id,
+    });
     expect(res.status).toBe(400);
     expect(await testDb.booking.count()).toBe(0);
   });
@@ -135,7 +154,9 @@ describe('POST /api/events/:id/book', () => {
 
   it('requires authentication', async () => {
     const event = await createEvent();
-    expect((await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 })).status).toBe(401);
+    expect(
+      (await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 })).status,
+    ).toBe(401);
   });
 
   it('allows admins to book too (any authenticated user)', async () => {

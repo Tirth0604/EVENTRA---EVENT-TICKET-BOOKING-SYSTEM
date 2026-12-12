@@ -10,15 +10,34 @@ beforeEach(async () => {
   token = (await createUser()).token;
 });
 const get = (url: string) => request(app).get(url).set(bearer(token));
-const names = (res: request.Response) => res.body.data.items.map((e: { name: string }) => e.name).sort();
+const names = (res: request.Response) =>
+  res.body.data.items.map((e: { name: string }) => e.name).sort();
 
 describe('location and availability filters', () => {
   beforeEach(async () => {
-    await createEvent({ name: 'Mumbai Gig', venue: 'NSCI Dome, Mumbai', startsAt: inFuture(1 * DAY) });
-    await createEvent({ name: 'Mumbai Sold Out', venue: 'Wankhede Stadium, mumbai', startsAt: inFuture(2 * DAY), totalSeats: 10, seatsAvailable: 0 });
-    await createEvent({ name: 'Delhi Jazz', venue: 'Piano Man, Delhi', startsAt: inFuture(3 * DAY) });
+    await createEvent({
+      name: 'Mumbai Gig',
+      venue: 'NSCI Dome, Mumbai',
+      startsAt: inFuture(1 * DAY),
+    });
+    await createEvent({
+      name: 'Mumbai Sold Out',
+      venue: 'Wankhede Stadium, mumbai',
+      startsAt: inFuture(2 * DAY),
+      totalSeats: 10,
+      seatsAvailable: 0,
+    });
+    await createEvent({
+      name: 'Delhi Jazz',
+      venue: 'Piano Man, Delhi',
+      startsAt: inFuture(3 * DAY),
+    });
     // "Navi Mumbai" must not match the city "Mumbai".
-    await createEvent({ name: 'Navi Show', venue: 'CIDCO Hall, Navi Mumbai', startsAt: inFuture(4 * DAY) });
+    await createEvent({
+      name: 'Navi Show',
+      venue: 'CIDCO Hall, Navi Mumbai',
+      startsAt: inFuture(4 * DAY),
+    });
   });
 
   it('filters by city (the part of the venue after the last comma), case-insensitively', async () => {

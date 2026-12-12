@@ -3,7 +3,10 @@ import type { Event } from '@prisma/client';
 export type EventStatus = 'AVAILABLE' | 'LIMITED' | 'SOLD_OUT' | 'ENDED';
 
 /** "Limited" = 10% or fewer seats left (at least when ≤ 10 seats remain). */
-export function eventStatus(e: Pick<Event, 'startsAt' | 'seatsAvailable' | 'totalSeats'>, now: Date): EventStatus {
+export function eventStatus(
+  e: Pick<Event, 'startsAt' | 'seatsAvailable' | 'totalSeats'>,
+  now: Date,
+): EventStatus {
   if (e.startsAt.getTime() <= now.getTime()) return 'ENDED';
   if (e.seatsAvailable === 0) return 'SOLD_OUT';
   if (e.seatsAvailable <= Math.max(10, Math.floor(e.totalSeats * 0.1))) return 'LIMITED';

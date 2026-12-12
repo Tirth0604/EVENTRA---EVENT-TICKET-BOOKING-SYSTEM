@@ -2,7 +2,6 @@ import { Router } from 'express';
 import type { Env } from './config/env.js';
 import type { Db } from './database/prisma.js';
 import type { Clock } from './utils/clock.js';
-import type { Mailer } from './modules/mail/mailer.js';
 import type { VerifyGoogleToken } from './modules/auth/google.js';
 import { ok } from './utils/http.js';
 import { createAuthService } from './modules/auth/service.js';
@@ -19,11 +18,10 @@ export interface RouteDeps {
   db: Db;
   env: Env;
   clock: Clock;
-  mailer: Mailer;
   verifyGoogleToken?: VerifyGoogleToken;
 }
 
-export function buildRoutes({ db, env, clock, mailer, verifyGoogleToken }: RouteDeps) {
+export function buildRoutes({ db, env, clock, verifyGoogleToken }: RouteDeps) {
   const requireAuth = authenticate(db, env);
   const router = Router();
 
@@ -31,13 +29,23 @@ export function buildRoutes({ db, env, clock, mailer, verifyGoogleToken }: Route
   router.get('/ready', async (_req, res) => {
     try {
       await db.$queryRaw`SELECT 1`;
-      ok(res, { status: 'ready', database: 'up' });
+      // Queue depth for monitoring: alert when failed > 0 or pending keeps growing.
+      const [pending, failed] = await Promise.all([
+        db.emailOutbox.count({ where: { status: 'PENDING' } }),
+        db.emailOutbox.count({ where: { status: 'FAILED' } }),
+      ]);
+      ok(res, { status: 'ready', database: 'up', email: { pending, failed } });
     } catch {
-      res.status(503).json({ success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' } });
+      res
+        .status(503)
+        .json({
+          success: false,
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' },
+        });
     }
   });
 
-  router.use('/auth', authRoutes(createAuthService(db, env, mailer, verifyGoogleToken), env, requireAuth));
+  router.use('/auth', authRoutes(createAuthService(db, env, verifyGoogleToken), env, requireAuth));
   const bookings = createBookingService(db, clock);
   router.use('/events', eventBookingRoutes(bookings, requireAuth));
   router.use('/events', eventRoutes(createEventService(db, clock), requireAuth));

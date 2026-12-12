@@ -15,14 +15,25 @@ beforeEach(async () => {
 });
 
 const book = async (eventId: string, tickets: number, u: U = alice, a = app) =>
-  (await request(a).post(`/api/events/${eventId}/book`).set(bearer(u.token)).send({ tickets }).expect(201)).body.data
-    .booking;
-const cancel = (id: string, u: U = alice, a = app) => request(a).post(`/api/bookings/${id}/cancel`).set(bearer(u.token));
-const seatsOf = async (id: string) => (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
+  (
+    await request(a)
+      .post(`/api/events/${eventId}/book`)
+      .set(bearer(u.token))
+      .send({ tickets })
+      .expect(201)
+  ).body.data.booking;
+const cancel = (id: string, u: U = alice, a = app) =>
+  request(a).post(`/api/bookings/${id}/cancel`).set(bearer(u.token));
+const seatsOf = async (id: string) =>
+  (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
 
 describe('GET /api/bookings/me', () => {
   it("returns only the caller's bookings with event details and eligibility", async () => {
-    const e1 = await createEvent({ name: 'Alpha', ticketPrice: 30000, imageUrl: 'https://img.example.com/a.jpg' });
+    const e1 = await createEvent({
+      name: 'Alpha',
+      ticketPrice: 30000,
+      imageUrl: 'https://img.example.com/a.jpg',
+    });
     const e2 = await createEvent({ name: 'Beta' });
     const mine = await book(e1.id, 2);
     await book(e2.id, 1, bob);
@@ -39,7 +50,12 @@ describe('GET /api/bookings/me', () => {
       status: 'CONFIRMED',
       canCancel: true,
       bookedAt: expect.any(String),
-      event: { name: 'Alpha', eventCode: e1.eventCode, venue: e1.venue, imageUrl: 'https://img.example.com/a.jpg' },
+      event: {
+        name: 'Alpha',
+        eventCode: e1.eventCode,
+        venue: e1.venue,
+        imageUrl: 'https://img.example.com/a.jpg',
+      },
     });
   });
 
@@ -62,9 +78,9 @@ describe('GET /api/bookings/me', () => {
     await cancel(third.id, alice, timed).expect(200);
 
     const scoped = async (scope: string) =>
-      (await request(timed).get(`/api/bookings/me?scope=${scope}`).set(bearer(alice.token))).body.data.items.map(
-        (b: { id: string }) => b.id,
-      );
+      (
+        await request(timed).get(`/api/bookings/me?scope=${scope}`).set(bearer(alice.token))
+      ).body.data.items.map((b: { id: string }) => b.id);
 
     expect(await scoped('all')).toEqual([third.id, second.id, first.id]);
     expect(await scoped('upcoming')).toEqual([second.id, first.id]);
@@ -100,7 +116,9 @@ describe('GET /api/bookings/:id', () => {
   it('returns the owner booking and hides other users bookings (404)', async () => {
     const e = await createEvent();
     const b = await book(e.id, 1);
-    expect((await request(app).get(`/api/bookings/${b.id}`).set(bearer(alice.token))).status).toBe(200);
+    expect((await request(app).get(`/api/bookings/${b.id}`).set(bearer(alice.token))).status).toBe(
+      200,
+    );
     const res = await request(app).get(`/api/bookings/${b.id}`).set(bearer(bob.token));
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('BOOKING_NOT_FOUND');
@@ -115,7 +133,12 @@ describe('POST /api/bookings/:id/cancel', () => {
 
     const res = await cancel(b.id);
     expect(res.status).toBe(200);
-    expect(res.body.data.booking).toMatchObject({ id: b.id, status: 'CANCELLED', canCancel: false, event: { seatsAvailable: 10 } });
+    expect(res.body.data.booking).toMatchObject({
+      id: b.id,
+      status: 'CANCELLED',
+      canCancel: false,
+      event: { seatsAvailable: 10 },
+    });
     expect(res.body.data.booking.cancelledAt).toEqual(expect.any(String));
     expect(await seatsOf(e.id)).toBe(10);
 
@@ -135,7 +158,7 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await seatsOf(e.id)).toBe(10);
   });
 
-  it("does not let another user cancel (404, booking untouched)", async () => {
+  it('does not let another user cancel (404, booking untouched)', async () => {
     const e = await createEvent({ totalSeats: 10 });
     const b = await book(e.id, 2);
     const res = await cancel(b.id, bob);

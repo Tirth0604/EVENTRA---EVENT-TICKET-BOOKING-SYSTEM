@@ -5,7 +5,12 @@ import type { Clock } from '../../utils/clock.js';
 import { isUuid } from '../../utils/ids.js';
 import { paginate } from '../../utils/pagination.js';
 import { presentEvent } from './presenter.js';
-import { LIMITS, type CreateEventInput, type SearchEventsInput, type UpdateEventInput } from './schemas.js';
+import {
+  LIMITS,
+  type CreateEventInput,
+  type SearchEventsInput,
+  type UpdateEventInput,
+} from './schemas.js';
 
 export function isUniqueViolation(e: unknown) {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -20,7 +25,10 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
   const startsAt: Prisma.DateTimeFilter = { gt: now };
   const and: Prisma.EventWhereInput[] = [{ startsAt }];
   if (f.startDate) and.push({ startsAt: { gte: f.startDate.value } });
-  if (f.endDate) and.push({ startsAt: f.endDate.exclusive ? { lt: f.endDate.value } : { lte: f.endDate.value } });
+  if (f.endDate)
+    and.push({
+      startsAt: f.endDate.exclusive ? { lt: f.endDate.value } : { lte: f.endDate.value },
+    });
   if (f.city) and.push({ venue: { endsWith: `, ${f.city}`, mode: 'insensitive' } });
   if (f.available) and.push({ seatsAvailable: { gt: 0 } });
 
@@ -51,7 +59,9 @@ export function createEventService(db: Db, clock: Clock) {
         ]);
       }
       try {
-        const event = await db.event.create({ data: { ...input, seatsAvailable: input.totalSeats } });
+        const event = await db.event.create({
+          data: { ...input, seatsAvailable: input.totalSeats },
+        });
         return presentEvent(event, clock());
       } catch (e) {
         if (isUniqueViolation(e)) throw duplicateCode();
@@ -112,7 +122,10 @@ export function createEventService(db: Db, clock: Clock) {
           if (input.startsAt && input.startsAt.getTime() <= now.getTime()) {
             const active = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
             if (active > 0) {
-              throw AppError.conflict('RESCHEDULE_NOT_ALLOWED', 'An event with confirmed bookings cannot be moved into the past.');
+              throw AppError.conflict(
+                'RESCHEDULE_NOT_ALLOWED',
+                'An event with confirmed bookings cannot be moved into the past.',
+              );
             }
           }
           return tx.event.update({ where: { id }, data: input });

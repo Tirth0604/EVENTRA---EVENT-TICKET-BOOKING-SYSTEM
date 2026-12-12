@@ -76,8 +76,9 @@ async function main() {
     users.push(
       await db.user.upsert({
         where: { email: p.email },
-        update: { name: p.name, role: p.role, passwordHash: await hash(p.password) },
-        create: { name: p.name, email: p.email, role: p.role, passwordHash: await hash(p.password) },
+        // Demo accounts are provisioned by us, so their addresses count as verified.
+        update: { name: p.name, role: p.role, passwordHash: await hash(p.password), emailVerifiedAt: new Date() },
+        create: { name: p.name, email: p.email, role: p.role, passwordHash: await hash(p.password), emailVerifiedAt: new Date() },
       }),
     );
   }

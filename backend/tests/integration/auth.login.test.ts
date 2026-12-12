@@ -10,10 +10,16 @@ const app = buildTestApp();
 describe('POST /api/auth/login', () => {
   it('returns a signed JWT, the public user and an HttpOnly session cookie', async () => {
     const { user, password } = await createUser({ email: 'kiran@example.com' });
-    const res = await request(app).post('/api/auth/login').send({ email: 'KIRAN@example.com ', password });
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'KIRAN@example.com ', password });
 
     expect(res.status).toBe(200);
-    expect(res.body.data.user).toMatchObject({ id: user.id, email: 'kiran@example.com', role: 'USER' });
+    expect(res.body.data.user).toMatchObject({
+      id: user.id,
+      email: 'kiran@example.com',
+      role: 'USER',
+    });
     expect(res.body.data.user).not.toHaveProperty('passwordHash');
     const payload = jwt.verify(res.body.data.token, testEnv.JWT_SECRET) as jwt.JwtPayload;
     expect(payload.sub).toBe(user.id);
@@ -27,8 +33,12 @@ describe('POST /api/auth/login', () => {
 
   it('returns the same generic 401 for a wrong password and an unknown email', async () => {
     const { user } = await createUser();
-    const wrong = await request(app).post('/api/auth/login').send({ email: user.email, password: 'WrongPass1' });
-    const unknown = await request(app).post('/api/auth/login').send({ email: 'ghost@example.com', password: 'WrongPass1' });
+    const wrong = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'WrongPass1' });
+    const unknown = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ghost@example.com', password: 'WrongPass1' });
 
     for (const res of [wrong, unknown]) {
       expect(res.status).toBe(401);
@@ -45,7 +55,10 @@ describe('POST /api/auth/login', () => {
 
   it('rate-limits repeated login attempts with 429', async () => {
     const limited = buildTestApp({ env: { AUTH_RATE_LIMIT_MAX: 3 } });
-    const attempt = () => request(limited).post('/api/auth/login').send({ email: 'x@example.com', password: 'Nope1234' });
+    const attempt = () =>
+      request(limited)
+        .post('/api/auth/login')
+        .send({ email: 'x@example.com', password: 'Nope1234' });
     for (let i = 0; i < 3; i++) expect((await attempt()).status).toBe(401);
     const blocked = await attempt();
     expect(blocked.status).toBe(429);
@@ -73,9 +86,14 @@ describe('GET /api/auth/me (JWT authentication)', () => {
   it.each([
     ['missing token', {}],
     ['malformed token', { Authorization: 'Bearer not.a.jwt' }],
-    ['token signed with another secret', { Authorization: `Bearer ${jwt.sign({ role: 'USER' }, 'x'.repeat(40), { subject: 'abc' })}` }],
+    [
+      'token signed with another secret',
+      { Authorization: `Bearer ${jwt.sign({ role: 'USER' }, 'x'.repeat(40), { subject: 'abc' })}` },
+    ],
   ])('rejects %s with 401 INVALID_TOKEN', async (_l, headers) => {
-    const res = await request(app).get('/api/auth/me').set(headers as Record<string, string>);
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set(headers as Record<string, string>);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('INVALID_TOKEN');
   });

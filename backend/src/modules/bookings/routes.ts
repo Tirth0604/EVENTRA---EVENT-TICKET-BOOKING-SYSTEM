@@ -13,7 +13,11 @@ export function eventBookingRoutes(bookings: BookingService, authenticate: Reque
     authenticate,
     validate('body', bookTicketsSchema, 'INVALID_TICKET_QUANTITY'),
     async (req, res) => {
-      const booking = await bookings.book(currentUser(res).id, req.params.id as string, res.locals.body.tickets);
+      const booking = await bookings.book(
+        currentUser(res).id,
+        req.params.id as string,
+        res.locals.body.tickets,
+      );
       created(res, { booking }, 'Booking confirmed successfully');
     },
   );

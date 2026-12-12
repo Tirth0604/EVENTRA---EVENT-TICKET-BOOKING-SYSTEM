@@ -14,10 +14,15 @@ beforeEach(async () => {
   user = await createUser();
 });
 
-const put = (id: string, body: object, u: U = admin) => request(app).put(`/api/events/${id}`).set(bearer(u.token)).send(body);
-const del = (id: string, u: U = admin) => request(app).delete(`/api/events/${id}`).set(bearer(u.token));
+const put = (id: string, body: object, u: U = admin) =>
+  request(app).put(`/api/events/${id}`).set(bearer(u.token)).send(body);
+const del = (id: string, u: U = admin) =>
+  request(app).delete(`/api/events/${id}`).set(bearer(u.token));
 const addSeats = (id: string, body: unknown, u: U = admin) =>
-  request(app).post(`/api/events/${id}/add-seats`).set(bearer(u.token)).send(body as object);
+  request(app)
+    .post(`/api/events/${id}/add-seats`)
+    .set(bearer(u.token))
+    .send(body as object);
 const book = (id: string, tickets: number, u: U = user) =>
   request(app).post(`/api/events/${id}/book`).set(bearer(u.token)).send({ tickets });
 
@@ -26,12 +31,23 @@ describe('PUT /api/events/:id', () => {
     const e = await createEvent({ eventCode: 'OLD-1' });
     const startsAt = inFuture(30 * DAY).toISOString();
     const res = await put(e.id, {
-      eventCode: 'new-1', name: 'Renamed Show', venue: 'New Venue', category: 'THEATRE',
-      startsAt, ticketPrice: 75000, description: 'Updated', imageUrl: 'https://img.example.com/new.jpg',
+      eventCode: 'new-1',
+      name: 'Renamed Show',
+      venue: 'New Venue',
+      category: 'THEATRE',
+      startsAt,
+      ticketPrice: 75000,
+      description: 'Updated',
+      imageUrl: 'https://img.example.com/new.jpg',
     });
     expect(res.status).toBe(200);
     expect(res.body.data.event).toMatchObject({
-      eventCode: 'NEW-1', name: 'Renamed Show', venue: 'New Venue', category: 'THEATRE', startsAt, ticketPrice: 75000,
+      eventCode: 'NEW-1',
+      name: 'Renamed Show',
+      venue: 'New Venue',
+      category: 'THEATRE',
+      startsAt,
+      ticketPrice: 75000,
     });
   });
 
@@ -39,7 +55,11 @@ describe('PUT /api/events/:id', () => {
     const e = await createEvent({ eventCode: 'KEEP-1', name: 'Original' });
     const res = await put(e.id, { eventCode: 'keep-1', ticketPrice: 1000 });
     expect(res.status).toBe(200);
-    expect(res.body.data.event).toMatchObject({ eventCode: 'KEEP-1', name: 'Original', ticketPrice: 1000 });
+    expect(res.body.data.event).toMatchObject({
+      eventCode: 'KEEP-1',
+      name: 'Original',
+      ticketPrice: 1000,
+    });
   });
 
   it('rejects a code that belongs to another event with 409', async () => {
@@ -54,7 +74,10 @@ describe('PUT /api/events/:id', () => {
     const e = await createEvent({ ticketPrice: 50000 });
     await book(e.id, 2).expect(201);
     await put(e.id, { ticketPrice: 99900 }).expect(200);
-    expect(await testDb.booking.findFirstOrThrow()).toMatchObject({ unitTicketPrice: 50000, totalPrice: 100000 });
+    expect(await testDb.booking.findFirstOrThrow()).toMatchObject({
+      unitTicketPrice: 50000,
+      totalPrice: 100000,
+    });
   });
 
   it.each([
@@ -87,7 +110,9 @@ describe('PUT /api/events/:id', () => {
   });
 
   it('returns 404 for unknown events and 403 for regular users', async () => {
-    expect((await put('00000000-0000-4000-8000-000000000000', { name: 'Xyz' })).body.error.code).toBe('EVENT_NOT_FOUND');
+    expect(
+      (await put('00000000-0000-4000-8000-000000000000', { name: 'Xyz' })).body.error.code,
+    ).toBe('EVENT_NOT_FOUND');
     const e = await createEvent();
     expect((await put(e.id, { name: 'Hacked' }, user)).status).toBe(403);
   });
@@ -98,8 +123,12 @@ describe('DELETE /api/events/:id', () => {
     const e = await createEvent();
     const res = await del(e.id);
     expect(res.status).toBe(200);
-    expect((await testDb.event.findUniqueOrThrow({ where: { id: e.id } })).deletedAt).toBeInstanceOf(Date);
-    expect((await request(app).get(`/api/events/${e.id}`).set(bearer(user.token))).status).toBe(404);
+    expect(
+      (await testDb.event.findUniqueOrThrow({ where: { id: e.id } })).deletedAt,
+    ).toBeInstanceOf(Date);
+    expect((await request(app).get(`/api/events/${e.id}`).set(bearer(user.token))).status).toBe(
+      404,
+    );
     expect((await book(e.id, 1)).status).toBe(404);
   });
 
@@ -118,7 +147,11 @@ describe('DELETE /api/events/:id', () => {
     await request(app).post(`/api/bookings/${b.id}/cancel`).set(bearer(user.token)).expect(200);
     await del(e.id).expect(200);
     const mine = await request(app).get('/api/bookings/me').set(bearer(user.token));
-    expect(mine.body.data.items[0]).toMatchObject({ id: b.id, status: 'CANCELLED', event: { name: 'Short-lived', isDeleted: true } });
+    expect(mine.body.data.items[0]).toMatchObject({
+      id: b.id,
+      status: 'CANCELLED',
+      event: { name: 'Short-lived', isDeleted: true },
+    });
   });
 
   it('returns 404 for unknown/already deleted events and 403 for users', async () => {
@@ -140,7 +173,11 @@ describe('POST /api/events/:id/add-seats', () => {
   it('re-opens a sold-out event', async () => {
     const e = await createEvent({ totalSeats: 10, seatsAvailable: 0 });
     const res = await addSeats(e.id, { seats: 5 });
-    expect(res.body.data.event).toMatchObject({ seatsAvailable: 5, status: 'LIMITED', isBookable: true });
+    expect(res.body.data.event).toMatchObject({
+      seatsAvailable: 5,
+      status: 'LIMITED',
+      isBookable: true,
+    });
   });
 
   it.each([
@@ -162,7 +199,9 @@ describe('POST /api/events/:id/add-seats', () => {
     const res = await addSeats(e.id, { seats: 11 });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_SEAT_QUANTITY');
-    expect((await testDb.event.findUniqueOrThrow({ where: { id: e.id } })).totalSeats).toBe(999_990);
+    expect((await testDb.event.findUniqueOrThrow({ where: { id: e.id } })).totalSeats).toBe(
+      999_990,
+    );
   });
 
   it('returns 404 for unknown events and 403 for users', async () => {
@@ -178,7 +217,10 @@ describe('POST /api/events/:id/add-seats', () => {
       ...Array.from({ length: 10 }, () => book(e.id, 2)),
     ]);
     const ev = await testDb.event.findUniqueOrThrow({ where: { id: e.id } });
-    const sold = await testDb.booking.aggregate({ where: { eventId: e.id, status: 'CONFIRMED' }, _sum: { tickets: true } });
+    const sold = await testDb.booking.aggregate({
+      where: { eventId: e.id, status: 'CONFIRMED' },
+      _sum: { tickets: true },
+    });
     expect(ev.totalSeats).toBe(60);
     expect(ev.seatsAvailable).toBe(60 - (sold._sum.tickets ?? 0));
   });
@@ -214,7 +256,10 @@ describe('admin dashboard endpoints', () => {
     await createEvent({ name: 'Gone', deletedAt: new Date() });
     const res = await request(app).get('/api/admin/events?q=gig').set(bearer(admin.token));
     expect(res.status).toBe(200);
-    expect(res.body.data.items.map((e: { name: string }) => e.name).sort()).toEqual(['Future Gig', 'Past Gig']);
+    expect(res.body.data.items.map((e: { name: string }) => e.name).sort()).toEqual([
+      'Future Gig',
+      'Past Gig',
+    ]);
     expect(res.body.data.items[0]).toHaveProperty('confirmedTickets');
     expect((await request(app).get('/api/admin/events').set(bearer(user.token))).status).toBe(403);
   });

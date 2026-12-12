@@ -3,11 +3,16 @@ import type { MailMessage } from './mailer.js';
 type Recipient = { name: string; email: string };
 
 const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
 /** Beige card with the Eventra wordmark; inline styles because mail clients drop <style>. */
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1a1714">${p}</p>`).join('');
+  const body = paragraphs
+    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1a1714">${p}</p>`)
+    .join('');
   const button = cta
     ? `<p style="margin:22px 0"><a href="${esc(cta.url)}" style="display:inline-block;background:#2e5e4e;color:#f6f1e8;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${esc(cta.label)}</a></p>`
     : '';
@@ -19,20 +24,81 @@ function layout(title: string, paragraphs: string[], cta?: { label: string; url:
 </table></body></html>`;
 }
 
-export function welcomeEmail(to: Recipient, appUrl: string): MailMessage {
+export function welcomeEmail(to: Recipient, appUrl: string, verifyLink?: string): MailMessage {
+  const verify = verifyLink
+    ? `\nPlease confirm this is your email address (link valid for 24 hours):\n${verifyLink}\n`
+    : '';
   return {
     to: to.email,
     subject: 'Welcome to Eventra',
-    text: `Hi ${to.name},\n\nYour Eventra account is ready. Browse events and book seats: ${appUrl}/events\n`,
-    html: layout(`Welcome, ${to.name}`, ['Your Eventra account is ready. Concerts, matches, plays and talks, with live seat availability.'], {
-      label: 'Explore events',
-      url: `${appUrl}/events`,
-    }),
+    text: `Hi ${to.name},\n\nYour Eventra account is ready. Browse events and book seats: ${appUrl}/events\n${verify}`,
+    html: layout(
+      `Welcome, ${to.name}`,
+      [
+        'Your Eventra account is ready. Concerts, matches, plays and talks, all in one place.',
+        ...(verifyLink
+          ? ['Please confirm this is your email address. The link is valid for 24 hours.']
+          : []),
+      ],
+      verifyLink
+        ? { label: 'Confirm email address', url: verifyLink }
+        : { label: 'Explore events', url: `${appUrl}/events` },
+    ),
   };
 }
 
-export function loginAlertEmail(to: Recipient, meta: { when: Date; userAgent?: string; ip?: string; method: string }, appUrl: string): MailMessage {
-  const when = meta.when.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST';
+export function verificationEmail(to: Recipient, verifyLink: string): MailMessage {
+  return {
+    to: to.email,
+    subject: 'Confirm your Eventra email address',
+    text: `Hi ${to.name},\n\nConfirm this is your email address (link valid for 24 hours):\n${verifyLink}\n\nIf you didn't create an Eventra account, ignore this email.\n`,
+    html: layout(
+      'Confirm your email',
+      [
+        `Hi ${esc(to.name)}, confirm this is your email address. The link is valid for 24 hours.`,
+        "If you didn't create an Eventra account, ignore this email.",
+      ],
+      { label: 'Confirm email address', url: verifyLink },
+    ),
+  };
+}
+
+/** Sent when Google sign-in is connected to an existing account. */
+export function googleLinkedEmail(
+  to: Recipient,
+  appUrl: string,
+  passwordRemoved: boolean,
+): MailMessage {
+  const removed = passwordRemoved
+    ? 'The password that was set on this account before the address was confirmed has been removed and its sessions signed out. Sign in with Google, or set a new password from the reset page.'
+    : '';
+  return {
+    to: to.email,
+    subject: 'Google sign-in connected to your Eventra account',
+    text: `Hi ${to.name},\n\nGoogle sign-in is now connected to your account.\n${removed ? removed + '\n' : ''}\nIf this wasn't you, reset your password: ${appUrl}/forgot-password\n`,
+    html: layout(
+      'Google sign-in connected',
+      [
+        `Hi ${esc(to.name)}, Google sign-in is now connected to your account.`,
+        ...(removed ? [esc(removed)] : []),
+        "If this wasn't you, reset your password straight away.",
+      ],
+      { label: 'Reset password', url: `${appUrl}/forgot-password` },
+    ),
+  };
+}
+
+export function loginAlertEmail(
+  to: Recipient,
+  meta: { when: Date; userAgent?: string; ip?: string; method: string },
+  appUrl: string,
+): MailMessage {
+  const when =
+    meta.when.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }) + ' IST';
   const device = meta.userAgent || 'Unknown device';
   return {
     to: to.email,
@@ -73,7 +139,10 @@ export function passwordChangedEmail(to: Recipient, appUrl: string): MailMessage
     text: `Hi ${to.name},\n\nYour password was just changed and other sessions were signed out.\nIf this wasn't you, reset it now: ${appUrl}/forgot-password\n`,
     html: layout(
       'Password changed',
-      [`Hi ${esc(to.name)}, your password was just changed and your other sessions were signed out.`, "If this wasn't you, reset it now."],
+      [
+        `Hi ${esc(to.name)}, your password was just changed and your other sessions were signed out.`,
+        "If this wasn't you, reset it now.",
+      ],
       { label: 'Reset password', url: `${appUrl}/forgot-password` },
     ),
   };

@@ -12,14 +12,12 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { buildRoutes } from './routes.js';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from './docs/openapi.js';
-import { createMailer, type Mailer } from './modules/mail/mailer.js';
 import { googleVerifier, type VerifyGoogleToken } from './modules/auth/google.js';
 
 export interface AppDeps {
   db: Db;
   env: Env;
   clock?: Clock;
-  mailer?: Mailer;
   verifyGoogleToken?: VerifyGoogleToken;
 }
 
@@ -27,7 +25,6 @@ export function createApp({
   db,
   env,
   clock = systemClock,
-  mailer = createMailer(env),
   verifyGoogleToken = env.GOOGLE_CLIENT_ID ? googleVerifier(env.GOOGLE_CLIENT_ID) : undefined,
 }: AppDeps) {
   const app = express();
@@ -47,7 +44,11 @@ export function createApp({
   );
   // API docs (served before the strict CSP so the Swagger UI assets load)
   app.get('/api/docs.json', (_req, res) => res.json(openApiDocument));
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'Eventra API' }));
+  app.use(
+    '/api/docs',
+    swaggerUi.serve,
+    swaggerUi.setup(openApiDocument, { customSiteTitle: 'Eventra API' }),
+  );
 
   app.use(helmet());
   const origins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
@@ -55,7 +56,7 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  app.use('/api', buildRoutes({ db, env, clock, mailer, verifyGoogleToken }));
+  app.use('/api', buildRoutes({ db, env, clock, verifyGoogleToken }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

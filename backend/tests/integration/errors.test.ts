@@ -10,18 +10,26 @@ const app = buildTestApp();
 
 describe('centralised error handling', () => {
   it('maps malformed JSON to 400 VALIDATION_ERROR', async () => {
-    const res = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":');
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email":');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('rejects oversized bodies with 413', async () => {
-    const res = await request(app).post('/api/auth/register').send({ name: 'x'.repeat(200_000) });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'x'.repeat(200_000) });
     expect(res.status).toBe(413);
   });
 
   it('hides internals on unexpected failures and reports readiness failure as 503', async () => {
-    const broken = createApp({ db: createPrisma('postgresql://nobody@127.0.0.1:1/none'), env: testEnv });
+    const broken = createApp({
+      db: createPrisma('postgresql://nobody@127.0.0.1:1/none'),
+      env: testEnv,
+    });
     const ready = await request(broken).get('/api/ready');
     expect(ready.status).toBe(503);
     expect(ready.body.error.code).toBe('SERVICE_UNAVAILABLE');
@@ -43,13 +51,23 @@ describe('centralised error handling', () => {
 describe('admin event list filters', () => {
   it('filters by status and category and sorts', async () => {
     const admin = await createUser({ role: 'ADMIN' });
-    await createEvent({ name: 'Old Concert', category: 'CONCERT', startsAt: new Date(Date.now() - DAY) });
+    await createEvent({
+      name: 'Old Concert',
+      category: 'CONCERT',
+      startsAt: new Date(Date.now() - DAY),
+    });
     await createEvent({ name: 'New Concert', category: 'CONCERT' });
     await createEvent({ name: 'New Talk', category: 'CONFERENCE' });
     const names = async (qs: string) =>
-      (await request(app).get(`/api/admin/events?${qs}`).set(bearer(admin.token))).body.data.items.map((e: { name: string }) => e.name);
+      (
+        await request(app).get(`/api/admin/events?${qs}`).set(bearer(admin.token))
+      ).body.data.items.map((e: { name: string }) => e.name);
     expect(await names('status=past')).toEqual(['Old Concert']);
     expect(await names('status=upcoming&category=concert')).toEqual(['New Concert']);
-    expect(await names('sortBy=name&sortOrder=asc')).toEqual(['New Concert', 'New Talk', 'Old Concert']);
+    expect(await names('sortBy=name&sortOrder=asc')).toEqual([
+      'New Concert',
+      'New Talk',
+      'Old Concert',
+    ]);
   });
 });

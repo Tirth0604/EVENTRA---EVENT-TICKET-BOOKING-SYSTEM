@@ -17,7 +17,9 @@ describe('concurrent booking (real PostgreSQL)', () => {
 
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     expect(results.find((r) => r.status === 409)!.body.error.code).toBe('INSUFFICIENT_SEATS');
-    expect((await testDb.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable).toBe(1);
+    expect((await testDb.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable).toBe(
+      1,
+    );
     expect(await testDb.booking.count({ where: { eventId: event.id } })).toBe(1);
   });
 
@@ -31,7 +33,11 @@ describe('concurrent booking (real PostgreSQL)', () => {
     const ok = results.filter((r) => r.status === 201).length;
     const rejected = results.filter((r) => r.status === 409).length;
     expect({ ok, rejected }).toEqual({ ok: 10, rejected: 40 });
-    expect((await testDb.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable).toBe(0);
-    expect(await testDb.booking.count({ where: { eventId: event.id, status: 'CONFIRMED' } })).toBe(10);
+    expect((await testDb.event.findUniqueOrThrow({ where: { id: event.id } })).seatsAvailable).toBe(
+      0,
+    );
+    expect(await testDb.booking.count({ where: { eventId: event.id, status: 'CONFIRMED' } })).toBe(
+      10,
+    );
   });
 });

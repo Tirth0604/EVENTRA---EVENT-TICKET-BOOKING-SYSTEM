@@ -20,7 +20,9 @@ export const passwordSchema = z
 export const registerSchema = z
   .object({
     name: z
-      .string({ error: (i) => (i.input === undefined ? 'Name is required.' : 'Name must be text.') })
+      .string({
+        error: (i) => (i.input === undefined ? 'Name is required.' : 'Name must be text.'),
+      })
       .trim()
       .min(1, 'Name is required.')
       .max(80, 'Name must be at most 80 characters.'),
@@ -34,21 +36,39 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export const loginSchema = z
   .object({
     email: emailSchema,
-    password: z.string({ error: (i) => (i.input === undefined ? 'Password is required.' : undefined) }).min(1, 'Password is required.').max(128),
+    password: z
+      .string({ error: (i) => (i.input === undefined ? 'Password is required.' : undefined) })
+      .min(1, 'Password is required.')
+      .max(128),
   })
   .strict();
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const googleSchema = z
-  .object({ credential: z.string({ error: (i) => (i.input === undefined ? 'Google credential is required.' : undefined) }).min(1).max(4096) })
+  .object({
+    credential: z
+      .string({
+        error: (i) => (i.input === undefined ? 'Google credential is required.' : undefined),
+      })
+      .min(1)
+      .max(4096),
+  })
   .strict();
 
 export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
 
 export const resetPasswordSchema = z
-  .object({ token: z.string({ error: (i) => (i.input === undefined ? 'Reset token is required.' : undefined) }).min(1).max(256), password: passwordSchema })
+  .object({
+    token: z
+      .string({ error: (i) => (i.input === undefined ? 'Reset token is required.' : undefined) })
+      .min(1)
+      .max(256),
+    password: passwordSchema,
+  })
   .strict();
+
+export const verifyEmailSchema = z.object({ token: z.string().min(1).max(256) }).strict();
 
 export const changePasswordSchema = z
   .object({

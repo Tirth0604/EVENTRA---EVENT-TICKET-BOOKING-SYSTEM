@@ -3,7 +3,12 @@ import { testDb } from '../fixtures/db.js';
 import type { MailMessage, Mailer } from '../../src/modules/mail/mailer.js';
 import { createMailWorker, enqueueEmail } from '../../src/modules/mail/outbox.js';
 
-const msg = (to: string): MailMessage => ({ to, subject: 'Hello', text: 'secret link https://x/reset-password?token=abc', html: '<p>hi</p>' });
+const msg = (to: string): MailMessage => ({
+  to,
+  subject: 'Hello',
+  text: 'secret link https://x/reset-password?token=abc',
+  html: '<p>hi</p>',
+});
 
 describe('email outbox worker', () => {
   it('sends queued email, records delivery, and clears the stored body', async () => {
@@ -20,7 +25,11 @@ describe('email outbox worker', () => {
 
   it('retries a temporary provider failure later instead of losing the email', async () => {
     await enqueueEmail(testDb, 'test', msg('b@example.com'));
-    const down: Mailer = { send: async () => { throw new Error('421 try again later'); } };
+    const down: Mailer = {
+      send: async () => {
+        throw new Error('421 try again later');
+      },
+    };
     await createMailWorker(testDb, down).drain();
 
     const row = await testDb.emailOutbox.findFirstOrThrow();
@@ -36,7 +45,11 @@ describe('email outbox worker', () => {
 
   it('gives up after the maximum attempts, marks the email FAILED and clears the body', async () => {
     await enqueueEmail(testDb, 'test', msg('c@example.com'));
-    const down: Mailer = { send: async () => { throw new Error('550 mailbox unavailable'); } };
+    const down: Mailer = {
+      send: async () => {
+        throw new Error('550 mailbox unavailable');
+      },
+    };
     const worker = createMailWorker(testDb, down, { maxAttempts: 2 });
     await worker.drain();
     await testDb.emailOutbox.updateMany({ data: { nextAttemptAt: new Date(Date.now() - 1000) } });
@@ -49,9 +62,19 @@ describe('email outbox worker', () => {
   it('two workers running at once never send the same email twice', async () => {
     for (let i = 0; i < 10; i++) await enqueueEmail(testDb, 'test', msg(`user${i}@example.com`));
     const sent: string[] = [];
-    const slow: Mailer = { send: async (m) => { await new Promise((r) => setTimeout(r, 5)); sent.push(m.to); } };
-    await Promise.all([createMailWorker(testDb, slow).drain(), createMailWorker(testDb, slow).drain()]);
-    expect(sent.sort()).toEqual(Array.from({ length: 10 }, (_, i) => `user${i}@example.com`).sort());
+    const slow: Mailer = {
+      send: async (m) => {
+        await new Promise((r) => setTimeout(r, 5));
+        sent.push(m.to);
+      },
+    };
+    await Promise.all([
+      createMailWorker(testDb, slow).drain(),
+      createMailWorker(testDb, slow).drain(),
+    ]);
+    expect(sent.sort()).toEqual(
+      Array.from({ length: 10 }, (_, i) => `user${i}@example.com`).sort(),
+    );
   });
 
   it('reports queue health for monitoring', async () => {

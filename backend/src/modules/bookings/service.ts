@@ -56,12 +56,17 @@ export function createBookingService(db: Db, clock: Clock) {
     const event = await db.event.findFirst({ where: { id: eventId, deletedAt: null } });
     if (!event) throw eventNotFound();
     if (event.startsAt.getTime() <= now.getTime()) {
-      throw AppError.conflict('EVENT_ALREADY_STARTED', 'This event has already started and can no longer be booked.');
+      throw AppError.conflict(
+        'EVENT_ALREADY_STARTED',
+        'This event has already started and can no longer be booked.',
+      );
     }
     const n = event.seatsAvailable;
     throw AppError.conflict(
       'INSUFFICIENT_SEATS',
-      n === 0 ? 'This event is sold out.' : `Only ${n} ticket${n === 1 ? ' is' : 's are'} currently available.`,
+      n === 0
+        ? 'This event is sold out.'
+        : `Only ${n} ticket${n === 1 ? ' is' : 's are'} currently available.`,
       { seatsAvailable: n },
     );
   }
@@ -101,20 +106,32 @@ export function createBookingService(db: Db, clock: Clock) {
       if (!isUuid(bookingId)) throw bookingNotFound();
       const now = clock();
       const [row] = await cancelAtomically(userId, bookingId, now);
-      const booking = await db.booking.findFirst({ where: { id: bookingId, userId }, include: { event: true } });
+      const booking = await db.booking.findFirst({
+        where: { id: bookingId, userId },
+        include: { event: true },
+      });
       if (!booking) throw bookingNotFound();
       if (!row) {
         if (booking.status === 'CANCELLED') {
-          throw AppError.conflict('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled.');
+          throw AppError.conflict(
+            'BOOKING_ALREADY_CANCELLED',
+            'This booking has already been cancelled.',
+          );
         }
-        throw AppError.conflict('CANCELLATION_NOT_ALLOWED', 'This event has already started, so the booking can no longer be cancelled.');
+        throw AppError.conflict(
+          'CANCELLATION_NOT_ALLOWED',
+          'This event has already started, so the booking can no longer be cancelled.',
+        );
       }
       return presentBooking(booking, now);
     },
 
     async getForUser(userId: string, bookingId: string) {
       if (!isUuid(bookingId)) throw bookingNotFound();
-      const booking = await db.booking.findFirst({ where: { id: bookingId, userId }, include: { event: true } });
+      const booking = await db.booking.findFirst({
+        where: { id: bookingId, userId },
+        include: { event: true },
+      });
       if (!booking) throw bookingNotFound();
       return presentBooking(booking, clock());
     },
@@ -123,8 +140,10 @@ export function createBookingService(db: Db, clock: Clock) {
       const now = clock();
       const where: Prisma.BookingWhereInput = { userId };
       if (q.scope === 'cancelled') where.status = 'CANCELLED';
-      if (q.scope === 'upcoming') Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { gt: now } } });
-      if (q.scope === 'past') Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { lte: now } } });
+      if (q.scope === 'upcoming')
+        Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { gt: now } } });
+      if (q.scope === 'past')
+        Object.assign(where, { status: 'CONFIRMED', event: { startsAt: { lte: now } } });
       const [total, rows] = await db.$transaction([
         db.booking.count({ where }),
         db.booking.findMany({
@@ -135,7 +154,10 @@ export function createBookingService(db: Db, clock: Clock) {
           take: q.limit,
         }),
       ]);
-      return { items: rows.map((b) => presentBooking(b, now)), pagination: paginate(q.page, q.limit, total) };
+      return {
+        items: rows.map((b) => presentBooking(b, now)),
+        pagination: paginate(q.page, q.limit, total),
+      };
     },
 
     async book(userId: string, eventId: string, tickets: number) {
@@ -143,7 +165,10 @@ export function createBookingService(db: Db, clock: Clock) {
       const now = clock();
       const [row] = await claimSeats(userId, eventId, tickets, now);
       if (!row) return explainRejection(eventId, now);
-      const booking = await db.booking.findUniqueOrThrow({ where: { id: row.id }, include: { event: true } });
+      const booking = await db.booking.findUniqueOrThrow({
+        where: { id: row.id },
+        include: { event: true },
+      });
       return presentBooking(booking, now);
     },
   };

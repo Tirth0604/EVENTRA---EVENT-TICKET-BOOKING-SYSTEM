@@ -13,25 +13,40 @@ export function createAdminService(db: Db, clock: Clock) {
       const since = new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000);
       since.setUTCHours(0, 0, 0, 0);
 
-      const [totalEvents, upcomingEvents, soldOutEvents, seats, confirmed, cancelledBookings, byCategory, daily] =
-        await Promise.all([
-          db.event.count({ where: live }),
-          db.event.count({ where: { ...live, startsAt: { gt: now } } }),
-          db.event.count({ where: { ...live, startsAt: { gt: now }, seatsAvailable: 0 } }),
-          db.event.aggregate({ where: { ...live, startsAt: { gt: now } }, _sum: { seatsAvailable: true, totalSeats: true } }),
-          db.booking.aggregate({ where: { status: 'CONFIRMED' }, _sum: { tickets: true, totalPrice: true }, _count: true }),
-          db.booking.count({ where: { status: 'CANCELLED' } }),
-          db.$queryRaw<{ category: string; tickets: bigint }[]>`
+      const [
+        totalEvents,
+        upcomingEvents,
+        soldOutEvents,
+        seats,
+        confirmed,
+        cancelledBookings,
+        byCategory,
+        daily,
+      ] = await Promise.all([
+        db.event.count({ where: live }),
+        db.event.count({ where: { ...live, startsAt: { gt: now } } }),
+        db.event.count({ where: { ...live, startsAt: { gt: now }, seatsAvailable: 0 } }),
+        db.event.aggregate({
+          where: { ...live, startsAt: { gt: now } },
+          _sum: { seatsAvailable: true, totalSeats: true },
+        }),
+        db.booking.aggregate({
+          where: { status: 'CONFIRMED' },
+          _sum: { tickets: true, totalPrice: true },
+          _count: true,
+        }),
+        db.booking.count({ where: { status: 'CANCELLED' } }),
+        db.$queryRaw<{ category: string; tickets: bigint }[]>`
             SELECT e.category::text AS category, COALESCE(SUM(b.tickets), 0) AS tickets
               FROM events e LEFT JOIN bookings b ON b.event_id = e.id AND b.status = 'CONFIRMED'
              WHERE e.deleted_at IS NULL
           GROUP BY e.category ORDER BY tickets DESC`,
-          db.$queryRaw<{ day: Date; tickets: bigint; bookings: bigint }[]>`
+        db.$queryRaw<{ day: Date; tickets: bigint; bookings: bigint }[]>`
             SELECT date_trunc('day', booked_at AT TIME ZONE 'Asia/Kolkata') AS day,
                    SUM(tickets) AS tickets, COUNT(*) AS bookings
               FROM bookings WHERE booked_at >= ${since} AND status = 'CONFIRMED'
           GROUP BY 1 ORDER BY 1`,
-        ]);
+      ]);
 
       const upcomingTotal = seats._sum.totalSeats ?? 0;
       const upcomingAvailable = seats._sum.seatsAvailable ?? 0;
@@ -47,7 +62,10 @@ export function createAdminService(db: Db, clock: Clock) {
         confirmedTickets: confirmed._sum.tickets ?? 0,
         cancelledBookings,
         confirmedBookingValue: confirmed._sum.totalPrice ?? 0,
-        ticketsByCategory: byCategory.map((r) => ({ category: r.category, tickets: Number(r.tickets) })),
+        ticketsByCategory: byCategory.map((r) => ({
+          category: r.category,
+          tickets: Number(r.tickets),
+        })),
         bookingsByDay: daily.map((r) => ({
           day: r.day.toISOString().slice(0, 10),
           tickets: Number(r.tickets),

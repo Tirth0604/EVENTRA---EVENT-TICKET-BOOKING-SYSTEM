@@ -8,7 +8,13 @@ import { testEnv } from './app.js';
 let seq = 0;
 
 export async function createUser(
-  overrides: { role?: Role; email?: string; name?: string; password?: string; verified?: boolean } = {},
+  overrides: {
+    role?: Role;
+    email?: string;
+    name?: string;
+    password?: string;
+    verified?: boolean;
+  } = {},
 ) {
   seq += 1;
   const password = overrides.password ?? 'Str0ngPass!';
@@ -25,7 +31,11 @@ export async function createUser(
 }
 
 /** Issues a JWT backed by a real session row, as the API does at login. */
-export async function signToken(sub: string, role: Role, options: { expiresIn?: number | `${number}h` } = {}) {
+export async function signToken(
+  sub: string,
+  role: Role,
+  options: { expiresIn?: number | `${number}h` } = {},
+) {
   const id = randomUUID();
   const token = jwt.sign({ role }, testEnv.JWT_SECRET, {
     expiresIn: options.expiresIn ?? '1h',

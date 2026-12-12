@@ -15,7 +15,13 @@ const profiles: Record<string, GoogleProfile> = {
   // A Gmail address: Google is authoritative for it.
   gmailDev: { sub: 'g-333', email: 'dev@gmail.com', emailVerified: true, name: 'Dev Shah' },
   // A Workspace account (hd claim): Google is authoritative for the domain.
-  workspace: { sub: 'g-444', email: 'ops@acme.in', emailVerified: true, name: 'Ops', hostedDomain: 'acme.in' },
+  workspace: {
+    sub: 'g-444',
+    email: 'ops@acme.in',
+    emailVerified: true,
+    name: 'Ops',
+    hostedDomain: 'acme.in',
+  },
   // A Google account on a non-Google address: email_verified alone doesn't prove current ownership.
   outsider: { sub: 'g-555', email: 'dev@example.com', emailVerified: true, name: 'Not Proven' },
   otherGmail: { sub: 'g-666', email: 'second@gmail.com', emailVerified: true, name: 'Second' },
@@ -30,15 +36,24 @@ const { outbox, flush } = memoryMailer();
 const app = buildTestApp({ verifyGoogleToken });
 beforeEach(() => void outbox.splice(0));
 const google = (credential: string) => request(app).post('/api/auth/google').send({ credential });
-const login = (email: string, password: string) => request(app).post('/api/auth/login').send({ email, password });
+const login = (email: string, password: string) =>
+  request(app).post('/api/auth/login').send({ email, password });
 
 describe('POST /api/auth/google: sign-in and sign-up', () => {
   it('first sign-in creates a verified account, sets the session cookie and sends a welcome email', async () => {
     const res = await google('nisha');
     expect(res.status).toBe(200);
-    expect(res.body.data.user).toMatchObject({ email: 'nisha@gmail.com', role: 'USER', emailVerified: true, hasPassword: false, googleLinked: true });
+    expect(res.body.data.user).toMatchObject({
+      email: 'nisha@gmail.com',
+      role: 'USER',
+      emailVerified: true,
+      hasPassword: false,
+      googleLinked: true,
+    });
     expect(String(res.headers['set-cookie'])).toMatch(/eventra_session=/);
-    expect(await testDb.user.findUniqueOrThrow({ where: { email: 'nisha@gmail.com' } })).toMatchObject({ googleId: 'g-111', passwordHash: null });
+    expect(
+      await testDb.user.findUniqueOrThrow({ where: { email: 'nisha@gmail.com' } }),
+    ).toMatchObject({ googleId: 'g-111', passwordHash: null });
     await flush();
     expect(outbox.map((m) => m.subject).join()).toMatch(/welcome/i);
   });
@@ -65,7 +80,9 @@ describe('POST /api/auth/google: sign-in and sign-up', () => {
   });
 
   it('returns 503 when Google sign-in is not configured', async () => {
-    const res = await request(buildTestApp()).post('/api/auth/google').send({ credential: 'nisha' });
+    const res = await request(buildTestApp())
+      .post('/api/auth/google')
+      .send({ credential: 'nisha' });
     expect(res.status).toBe(503);
   });
 
@@ -81,7 +98,9 @@ describe('POST /api/auth/google: linking to an existing account by email', () =>
     const res = await google('gmailDev');
     expect(res.status).toBe(200);
     expect(res.body.data.user.id).toBe(user.id);
-    expect((await testDb.user.findUniqueOrThrow({ where: { id: user.id } })).googleId).toBe('g-333');
+    expect((await testDb.user.findUniqueOrThrow({ where: { id: user.id } })).googleId).toBe(
+      'g-333',
+    );
     await flush();
     expect(outbox.some((m) => /google/i.test(m.subject) && m.to === 'dev@gmail.com')).toBe(true);
   });
@@ -101,7 +120,11 @@ describe('POST /api/auth/google: linking to an existing account by email', () =>
 
   it('an unverified local account (possibly registered by someone else) is taken over: its password and sessions are revoked', async () => {
     // A squatter registered the Gmail address first and never proved they own it.
-    const squatter = await createUser({ email: 'dev@gmail.com', password: 'Squatt3rPass!', verified: false });
+    const squatter = await createUser({
+      email: 'dev@gmail.com',
+      password: 'Squatt3rPass!',
+      verified: false,
+    });
     const res = await google('gmailDev');
     expect(res.status).toBe(200);
 
@@ -118,27 +141,39 @@ describe('POST /api/auth/google: linking to an existing account by email', () =>
   });
 
   it('does not replace a different Google account already linked to that email', async () => {
-    await testDb.user.create({ data: { name: 'Dev', email: 'dev@gmail.com', googleId: 'g-old', emailVerifiedAt: new Date() } });
+    await testDb.user.create({
+      data: { name: 'Dev', email: 'dev@gmail.com', googleId: 'g-old', emailVerifiedAt: new Date() },
+    });
     const res = await google('gmailDev');
     expect(res.status).toBe(409);
-    expect((await testDb.user.findUniqueOrThrow({ where: { email: 'dev@gmail.com' } })).googleId).toBe('g-old');
+    expect(
+      (await testDb.user.findUniqueOrThrow({ where: { email: 'dev@gmail.com' } })).googleId,
+    ).toBe('g-old');
   });
 });
 
 describe('POST /api/auth/google/link (signed in)', () => {
   it('connects a Google account to the signed-in user', async () => {
     const { user, token } = await createUser({ email: 'dev@example.com' });
-    const res = await request(app).post('/api/auth/google/link').set(bearer(token)).send({ credential: 'outsider' });
+    const res = await request(app)
+      .post('/api/auth/google/link')
+      .set(bearer(token))
+      .send({ credential: 'outsider' });
     expect(res.status).toBe(200);
     expect(res.body.data.user.googleLinked).toBe(true);
-    expect((await testDb.user.findUniqueOrThrow({ where: { id: user.id } })).googleId).toBe('g-555');
+    expect((await testDb.user.findUniqueOrThrow({ where: { id: user.id } })).googleId).toBe(
+      'g-555',
+    );
     expect((await google('outsider')).body.data.user.id).toBe(user.id);
   });
 
   it('refuses a Google account that already belongs to someone else', async () => {
     await google('otherGmail').expect(200);
     const { token } = await createUser();
-    const res = await request(app).post('/api/auth/google/link').set(bearer(token)).send({ credential: 'otherGmail' });
+    const res = await request(app)
+      .post('/api/auth/google/link')
+      .set(bearer(token))
+      .send({ credential: 'otherGmail' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('GOOGLE_ACCOUNT_IN_USE');
   });

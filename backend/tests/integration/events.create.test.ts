@@ -14,7 +14,8 @@ beforeEach(async () => {
   userToken = (await createUser()).token;
 });
 
-const post = (body: object, token = adminToken) => request(app).post('/api/events').set(bearer(token)).send(body);
+const post = (body: object, token = adminToken) =>
+  request(app).post('/api/events').set(bearer(token)).send(body);
 
 describe('POST /api/events', () => {
   it('lets an admin create an event with full seat availability', async () => {

@@ -8,6 +8,12 @@ export function createRateLimiter(limit: number, windowMs = 15 * 60 * 1000) {
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (_req, _res, next) =>
-      next(new AppError(429, 'RATE_LIMITED', 'Too many attempts. Please wait a few minutes and try again.')),
+      next(
+        new AppError(
+          429,
+          'RATE_LIMITED',
+          'Too many attempts. Please wait a few minutes and try again.',
+        ),
+      ),
   });
 }

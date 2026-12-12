@@ -15,14 +15,23 @@ describe('GET /api/events (upcoming)', () => {
   it('returns only upcoming, non-deleted events sorted by start time, including sold-out ones', async () => {
     const later = await createEvent({ name: 'Later', startsAt: inFuture(10 * DAY) });
     const soon = await createEvent({ name: 'Soon', startsAt: inFuture(1 * DAY) });
-    const soldOut = await createEvent({ name: 'Sold Out', startsAt: inFuture(5 * DAY), totalSeats: 10, seatsAvailable: 0 });
+    const soldOut = await createEvent({
+      name: 'Sold Out',
+      startsAt: inFuture(5 * DAY),
+      totalSeats: 10,
+      seatsAvailable: 0,
+    });
     await createEvent({ name: 'Past', startsAt: new Date(Date.now() - HOUR) });
     await createEvent({ name: 'Deleted', deletedAt: new Date() });
 
     const res = await get('/api/events');
 
     expect(res.status).toBe(200);
-    expect(res.body.data.items.map((e: { id: string }) => e.id)).toEqual([soon.id, soldOut.id, later.id]);
+    expect(res.body.data.items.map((e: { id: string }) => e.id)).toEqual([
+      soon.id,
+      soldOut.id,
+      later.id,
+    ]);
     const so = res.body.data.items.find((e: { id: string }) => e.id === soldOut.id);
     expect(so).toMatchObject({ seatsAvailable: 0, status: 'SOLD_OUT', isBookable: false });
     expect(res.body.data.pagination).toEqual({ page: 1, limit: 12, total: 3, totalPages: 1 });
@@ -72,11 +81,41 @@ describe('GET /api/events/:id', () => {
 
 describe('GET /api/events/search', () => {
   beforeEach(async () => {
-    await createEvent({ name: 'Neon Nights Music Festival', venue: 'Mahalaxmi Lawns, Mumbai', category: 'FESTIVAL', ticketPrice: 250000, startsAt: new Date('2099-03-10T14:00:00Z') });
-    await createEvent({ name: 'FutureTech AI Conference', venue: 'BIEC, Bengaluru', category: 'CONFERENCE', ticketPrice: 150000, startsAt: new Date('2099-03-12T04:00:00Z') });
-    await createEvent({ name: 'Midnight Comedy Club', venue: 'Canvas Laugh Club, Mumbai', category: 'COMEDY', ticketPrice: 50000, startsAt: new Date('2099-03-15T15:30:00Z') });
-    await createEvent({ name: 'Neon Jazz Evening', venue: 'NCPA, Mumbai', category: 'CONCERT', ticketPrice: 90000, startsAt: new Date('2099-04-01T13:30:00Z') });
-    await createEvent({ name: 'Neon Past Show', venue: 'Old Hall', category: 'CONCERT', ticketPrice: 90000, startsAt: new Date(Date.now() - DAY) });
+    await createEvent({
+      name: 'Neon Nights Music Festival',
+      venue: 'Mahalaxmi Lawns, Mumbai',
+      category: 'FESTIVAL',
+      ticketPrice: 250000,
+      startsAt: new Date('2099-03-10T14:00:00Z'),
+    });
+    await createEvent({
+      name: 'FutureTech AI Conference',
+      venue: 'BIEC, Bengaluru',
+      category: 'CONFERENCE',
+      ticketPrice: 150000,
+      startsAt: new Date('2099-03-12T04:00:00Z'),
+    });
+    await createEvent({
+      name: 'Midnight Comedy Club',
+      venue: 'Canvas Laugh Club, Mumbai',
+      category: 'COMEDY',
+      ticketPrice: 50000,
+      startsAt: new Date('2099-03-15T15:30:00Z'),
+    });
+    await createEvent({
+      name: 'Neon Jazz Evening',
+      venue: 'NCPA, Mumbai',
+      category: 'CONCERT',
+      ticketPrice: 90000,
+      startsAt: new Date('2099-04-01T13:30:00Z'),
+    });
+    await createEvent({
+      name: 'Neon Past Show',
+      venue: 'Old Hall',
+      category: 'CONCERT',
+      ticketPrice: 90000,
+      startsAt: new Date(Date.now() - DAY),
+    });
   });
 
   const names = (res: request.Response) => res.body.data.items.map((e: { name: string }) => e.name);
@@ -89,17 +128,25 @@ describe('GET /api/events/search', () => {
 
   it('searches by venue case-insensitively', async () => {
     expect(names(await get('/api/events/search?venue=mumbai'))).toEqual([
-      'Neon Nights Music Festival', 'Midnight Comedy Club', 'Neon Jazz Evening',
+      'Neon Nights Music Festival',
+      'Midnight Comedy Club',
+      'Neon Jazz Evening',
     ]);
   });
 
   it('filters by category', async () => {
-    expect(names(await get('/api/events/search?category=CONFERENCE'))).toEqual(['FutureTech AI Conference']);
-    expect(names(await get('/api/events/search?category=comedy'))).toEqual(['Midnight Comedy Club']);
+    expect(names(await get('/api/events/search?category=CONFERENCE'))).toEqual([
+      'FutureTech AI Conference',
+    ]);
+    expect(names(await get('/api/events/search?category=comedy'))).toEqual([
+      'Midnight Comedy Club',
+    ]);
   });
 
   it('keyword q matches name or venue', async () => {
-    expect(names(await get('/api/events/search?q=bengaluru'))).toEqual(['FutureTech AI Conference']);
+    expect(names(await get('/api/events/search?q=bengaluru'))).toEqual([
+      'FutureTech AI Conference',
+    ]);
   });
 
   it('filters by an inclusive date-only range interpreted in IST', async () => {
@@ -109,26 +156,34 @@ describe('GET /api/events/search', () => {
   });
 
   it('accepts full ISO timestamps as exact boundaries', async () => {
-    const res = await get('/api/events/search?startDate=2099-03-12T04:00:00Z&endDate=2099-03-12T04:00:00Z');
+    const res = await get(
+      '/api/events/search?startDate=2099-03-12T04:00:00Z&endDate=2099-03-12T04:00:00Z',
+    );
     expect(names(res)).toEqual(['FutureTech AI Conference']);
   });
 
   it('filters by price range in paise with inclusive boundaries', async () => {
     expect(names(await get('/api/events/search?minPrice=90000&maxPrice=150000'))).toEqual([
-      'FutureTech AI Conference', 'Neon Jazz Evening',
+      'FutureTech AI Conference',
+      'Neon Jazz Evening',
     ]);
     expect(names(await get('/api/events/search?maxPrice=50000'))).toEqual(['Midnight Comedy Club']);
   });
 
   it('combines filters with AND semantics', async () => {
-    expect(names(await get('/api/events/search?name=neon&venue=mumbai&category=CONCERT&maxPrice=100000'))).toEqual([
-      'Neon Jazz Evening',
-    ]);
+    expect(
+      names(
+        await get('/api/events/search?name=neon&venue=mumbai&category=CONCERT&maxPrice=100000'),
+      ),
+    ).toEqual(['Neon Jazz Evening']);
   });
 
   it('sorts by a supported field deterministically', async () => {
     expect(names(await get('/api/events/search?sortBy=ticketPrice&sortOrder=desc'))).toEqual([
-      'Neon Nights Music Festival', 'FutureTech AI Conference', 'Neon Jazz Evening', 'Midnight Comedy Club',
+      'Neon Nights Music Festival',
+      'FutureTech AI Conference',
+      'Neon Jazz Evening',
+      'Midnight Comedy Club',
     ]);
   });
 

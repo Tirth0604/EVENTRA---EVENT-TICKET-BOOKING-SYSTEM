@@ -27,12 +27,39 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+const isHttps = (u: string) =>
+  u.startsWith('https://') && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(u);
+
+/** Settings that have development defaults but must be set deliberately in production. */
+function productionProblems(env: Env, source: NodeJS.ProcessEnv) {
+  const problems: string[] = [];
+  for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'APP_URL'] as const) {
+    if (!source[key]) problems.push(`${key}: required in production`);
+  }
+  if (source.APP_URL && !isHttps(env.APP_URL))
+    problems.push('APP_URL: must be the public https:// address in production');
+  if (env.CORS_ORIGINS.split(',').some((o) => !isHttps(o.trim())))
+    problems.push('CORS_ORIGINS: must list https:// origins in production');
+  if (!env.COOKIE_SECURE)
+    problems.push('COOKIE_SECURE: must be true in production (cookies over HTTPS only)');
+  return problems;
+}
+
 /** Validates process.env once and fails fast with a readable message. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
     throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  if (parsed.data.NODE_ENV === 'production') {
+    const problems = productionProblems(parsed.data, source);
+    if (problems.length)
+      throw new Error(
+        `Invalid production configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`,
+      );
   }
   return parsed.data;
 }

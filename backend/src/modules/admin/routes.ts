@@ -9,6 +9,8 @@ export function adminRoutes(admin: AdminService, authenticate: RequestHandler) {
   const router = Router();
   router.use(authenticate, requireRole('ADMIN'));
   router.get('/stats', async (_req, res) => ok(res, await admin.stats()));
-  router.get('/events', validate('query', adminEventsSchema), async (_req, res) => ok(res, await admin.listEvents(res.locals.query)));
+  router.get('/events', validate('query', adminEventsSchema), async (_req, res) =>
+    ok(res, await admin.listEvents(res.locals.query)),
+  );
   return router;
 }
