@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+  # CI-only throwaway values; no real secrets live in this repository.
+  JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else-0123456789
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eventra?schema=public
+  TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eventra_test?schema=public&connection_limit=25
+  SEED_ADMIN_PASSWORD: Admin@12345
+  SEED_USER_PASSWORD: User@12345
+
+jobs:
+  quality:
+    name: Lint, typecheck, unit + integration tests, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: eventra_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx -w backend prisma generate
+      - run: npx prettier --check "backend/src/**/*.ts" "frontend/src/**/*.{ts,tsx}"
+        continue-on-error: true # formatting is advisory
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Backend tests (with coverage)
+        run: npm run test:coverage -w backend
+      - name: Frontend tests (with coverage)
+        run: npm run test:coverage -w frontend
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            backend/coverage
+            frontend/coverage
+          retention-days: 7
+
+  e2e:
+    name: Playwright end-to-end
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: eventra
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx -w backend prisma generate
+      - name: Migrate and seed demo data
+        run: |
+          npx -w backend prisma migrate deploy
+          (cd backend && npx tsx prisma/seed.ts)
+      - run: npx -w e2e playwright install --with-deps chromium
+      # The dev scripts read ../.env; CI passes everything through the environment instead.
+      - run: touch .env
+      - run: npm test -w e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
+
+  docker:
+    name: Docker images build
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile --target runtime -t eventra-api .
+      - run: docker build -f frontend/Dockerfile -t eventra-web .

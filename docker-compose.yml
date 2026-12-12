@@ -1,0 +1,70 @@
+# Local stack: PostgreSQL + API + web (nginx).
+#   cp .env.example .env   # then set JWT_SECRET and POSTGRES_PASSWORD
+#   docker compose up --build
+#   docker compose run --rm seed     # optional demo data (refuses NODE_ENV=production)
+# Open http://localhost:8080
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eventra
+      POSTGRES_USER: eventra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U eventra -d eventra']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://eventra:${POSTGRES_PASSWORD}@db:5432/eventra?schema=public
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+      CORS_ORIGINS: http://localhost:8080
+      # Served over plain http locally; set to true behind HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # One-off demo seeding: `docker compose run --rm seed`
+  seed:
+    profiles: ['tools']
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: build
+    working_dir: /app/backend
+    command: ['npx', 'tsx', 'prisma/seed.ts']
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://eventra:${POSTGRES_PASSWORD}@db:5432/eventra?schema=public
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@eventra.dev}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in .env}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?set SEED_USER_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
