@@ -24,5 +24,25 @@ export const registerSchema = z
   })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords don’t match.' });
 
+const newPassword = z
+  .string()
+  .min(1, 'Choose a password.')
+  .refine((p) => PASSWORD_RULES.every((r) => r.test(p)), 'Password must be at least 8 characters with a letter and a number.');
+
+export const forgotSchema = z.object({
+  email: z.string().trim().min(1, 'Enter your email address.').email('Enter a valid email address.'),
+});
+
+export const resetSchema = z
+  .object({ password: newPassword, confirmPassword: z.string().min(1, 'Confirm your password.') })
+  .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords don’t match.' });
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string(), newPassword, confirmPassword: z.string().min(1, 'Confirm your password.') })
+  .refine((v) => v.newPassword === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords don’t match.' });
+
+export type ForgotValues = z.infer<typeof forgotSchema>;
+export type ResetValues = z.infer<typeof resetSchema>;
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;

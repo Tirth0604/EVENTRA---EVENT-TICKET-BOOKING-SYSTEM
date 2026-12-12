@@ -12,6 +12,9 @@ import LandingPage from '@/pages/LandingPage';
 
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
+const AccountPage = lazy(() => import('@/pages/AccountPage'));
 const EventsPage = lazy(() => import('@/pages/EventsPage'));
 const EventDetailPage = lazy(() => import('@/pages/EventDetailPage'));
 const BookingsPage = lazy(() => import('@/pages/BookingsPage'));
@@ -52,6 +55,9 @@ export default function App() {
                   <Route index element={<LandingPage />} />
                   <Route path="login" element={<LoginPage />} />
                   <Route path="register" element={<RegisterPage />} />
+                  <Route path="forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="reset-password" element={<ResetPasswordPage />} />
+                  <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
                   <Route path="events" element={<RequireAuth><EventsPage /></RequireAuth>} />
                   <Route path="events/:id" element={<RequireAuth><EventDetailPage /></RequireAuth>} />
                   <Route path="bookings" element={<RequireAuth><BookingsPage /></RequireAuth>} />

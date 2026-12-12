@@ -11,6 +11,9 @@ RUN npm ci -w frontend --include-workspace-root=false
 COPY frontend frontend
 # Same-origin API: nginx proxies /api to the backend, so no base URL is baked in.
 ENV VITE_API_BASE_URL=
+# Public OAuth client ID (not a secret); empty hides the Google button.
+ARG VITE_GOOGLE_CLIENT_ID=
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN npm run build -w frontend
 
 FROM nginx:1.27-alpine AS runtime

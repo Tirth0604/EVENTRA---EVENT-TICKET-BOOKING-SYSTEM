@@ -33,6 +33,13 @@ export const authApi = {
   register: (body: { name: string; email: string; password: string }) =>
     api<{ user: User }>('/auth/register', { method: 'POST', body }),
   logout: () => api<null>('/auth/logout', { method: 'POST' }),
+  google: (credential: string) =>
+    api<{ user: User; token: string; expiresAt: string }>('/auth/google', { method: 'POST', body: { credential } }),
+  forgotPassword: (email: string) => api<null>('/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetPassword: (token: string, password: string) =>
+    api<null>('/auth/reset-password', { method: 'POST', body: { token, password } }),
+  changePassword: (body: { currentPassword?: string; newPassword: string }) =>
+    api<{ user: User; token: string; expiresAt: string }>('/auth/change-password', { method: 'POST', body }),
 };
 
 export const eventsApi = {

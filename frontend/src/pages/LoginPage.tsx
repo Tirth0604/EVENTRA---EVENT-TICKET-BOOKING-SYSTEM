@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { AuthShell } from '@/components/layout/AuthShell';
 import { useSession } from '@/features/auth/session';
+import { GoogleButton } from '@/features/auth/GoogleButton';
 import { loginSchema, type LoginValues } from '@/schemas/auth';
 import type { User } from '@/types/api';
 
 export default function LoginPage() {
-  const { login, user } = useSession();
+  const { login, loginWithGoogle, user } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
@@ -42,6 +43,16 @@ export default function LoginPage() {
     }
   };
 
+  const onGoogle = async (credential: string) => {
+    try {
+      const u = await loginWithGoogle(credential);
+      toast.success(`Welcome back, ${u.name.split(' ')[0]}`);
+      navigate(targetFor(u), { replace: true });
+    } catch (e) {
+      setError('root', { message: e instanceof ApiError ? e.message : 'Google sign-in failed. Please try again.' });
+    }
+  };
+
   return (
     <AuthShell
       title="Welcome back"
@@ -56,11 +67,21 @@ export default function LoginPage() {
           </p>
         )}
         <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-        <TextField label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          hint={<Link to="/forgot-password" className="font-semibold text-brand underline-offset-4 hover:underline">Forgot password?</Link>}
+          {...register('password')}
+        />
         <Button type="submit" size="lg" loading={isSubmitting} className="mt-2">
           {isSubmitting ? 'Logging in' : 'Log in'}
         </Button>
       </form>
+      <div className="mt-5">
+        <GoogleButton onCredential={onGoogle} />
+      </div>
     </AuthShell>
   );
 }

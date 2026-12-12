@@ -23,7 +23,7 @@ const HERO_TICKETS = [
   { img: u('1503095396549-807759245b35'), title: 'Curtain up', line: 'Theatre', code: 'Row F', rot: -2, x: 0, y: 0, stub: 'bg-brand text-brand-ink' },
 ];
 
-/** Black-and-white photo tiles; colour comes back on hover. */
+/** Full-colour photo tiles that zoom on hover. */
 const CATEGORIES: { cat: Category; label: string; img: string }[] = [
   { cat: 'CONCERT', label: 'Concerts', img: u('1514525253161-7a46d19cd819') },
   { cat: 'COMEDY', label: 'Comedy', img: u('1527224857830-43a7acc85260') },
@@ -93,7 +93,7 @@ export default function LandingPage() {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 size-full object-cover grayscale contrast-[1.1] transition-[transform,filter] duration-700 group-hover:grayscale-0 ease-[var(--ease-stage)] group-hover:scale-110"
+                  className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[var(--ease-stage)] group-hover:scale-110"
                 />
                 <span className="absolute bottom-3 left-3 rounded-full bg-canvas px-3.5 pb-1.5 pt-2 font-display text-2xl font-black uppercase leading-none text-fg transition-[transform,background-color,color] duration-300 group-hover:-rotate-3 group-hover:bg-brand group-hover:text-brand-ink">
                   {c.label}

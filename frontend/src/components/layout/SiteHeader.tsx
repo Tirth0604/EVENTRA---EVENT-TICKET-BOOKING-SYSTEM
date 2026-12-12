@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { DropdownMenu, Dialog } from 'radix-ui';
 import { AnimatePresence, motion } from 'motion/react';
-import { LogOut, Menu, Moon, Sun, Ticket, LayoutDashboard, X, Compass } from 'lucide-react';
+import { LogOut, Menu, Moon, Sun, Ticket, LayoutDashboard, X, Compass, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
@@ -109,6 +109,7 @@ export function SiteHeader() {
                   </div>
                   <DropdownMenu.Separator className="my-1 h-px bg-line" />
                   <MenuLink to="/bookings" icon={<Ticket />}>My bookings</MenuLink>
+                  <MenuLink to="/account" icon={<UserRound />}>Account & password</MenuLink>
                   {user.role === 'ADMIN' && <MenuLink to="/admin" icon={<LayoutDashboard />}>Admin dashboard</MenuLink>}
                   <DropdownMenu.Item
                     onSelect={handleLogout}
@@ -179,6 +180,7 @@ export function SiteHeader() {
                         {user ? (
                           <>
                             <p className="px-1 text-sm text-muted">Signed in as {user.email}</p>
+                            <Button asChild variant="ghost" onClick={() => setMobileOpen(false)}><Link to="/account"><UserRound /> Account & password</Link></Button>
                             <Button variant="secondary" onClick={() => { setMobileOpen(false); void handleLogout(); }}>
                               <LogOut /> Log out
                             </Button>

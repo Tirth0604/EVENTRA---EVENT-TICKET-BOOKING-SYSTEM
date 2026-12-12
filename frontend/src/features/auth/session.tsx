@@ -11,6 +11,9 @@ interface Session {
   /** True after the user signed out on purpose (guards send them home, not to /login). */
   signedOut: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
+  /** Adopt a session the server just issued (e.g. after a password change). */
+  adopt: (s: { user: User; token: string }) => User;
   logout: () => Promise<void>;
 }
 
@@ -53,9 +56,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [qc, resetToAnonymous]);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const { user, token } = await authApi.login({ email, password });
+  const adopt = useCallback(
+    ({ user, token }: { user: User; token: string }) => {
       dropUserData();
       setSignedOut(false);
       setBearer(token);
@@ -64,6 +66,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [qc, dropUserData],
   );
+  const login = useCallback(async (email: string, password: string) => adopt(await authApi.login({ email, password })), [adopt]);
+  const loginWithGoogle = useCallback(async (credential: string) => adopt(await authApi.google(credential)), [adopt]);
 
   const logout = useCallback(async () => {
     setSignedOut(true);
@@ -81,9 +85,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       isAdmin: me.data?.role === 'ADMIN',
       signedOut,
       login,
+      loginWithGoogle,
+      adopt,
       logout,
     }),
-    [me.data, me.isPending, signedOut, login, logout],
+    [me.data, me.isPending, signedOut, login, loginWithGoogle, adopt, logout],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

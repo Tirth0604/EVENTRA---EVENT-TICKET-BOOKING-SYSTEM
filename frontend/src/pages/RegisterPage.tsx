@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { AuthShell } from '@/components/layout/AuthShell';
 import { useSession } from '@/features/auth/session';
+import { GoogleButton } from '@/features/auth/GoogleButton';
 import { PASSWORD_RULES, registerSchema, type RegisterValues } from '@/schemas/auth';
 import { cn } from '@/lib/cn';
 
 export default function RegisterPage() {
-  const { login, user } = useSession();
+  const { login, loginWithGoogle, user } = useSession();
   const navigate = useNavigate();
   const {
     register, handleSubmit, setError, control, formState: { errors, isSubmitting },
@@ -34,6 +35,16 @@ export default function RegisterPage() {
       } else {
         setError('root', { message: e instanceof ApiError ? e.message : 'Registration failed. Please try again.' });
       }
+    }
+  };
+
+  const onGoogle = async (credential: string) => {
+    try {
+      const u = await loginWithGoogle(credential);
+      toast.success(`Welcome, ${u.name.split(' ')[0]}`);
+      navigate('/events', { replace: true });
+    } catch (e) {
+      setError('root', { message: e instanceof ApiError ? e.message : 'Google sign-in failed. Please try again.' });
     }
   };
 
@@ -76,6 +87,9 @@ export default function RegisterPage() {
           {isSubmitting ? 'Creating account' : 'Create account'}
         </Button>
       </form>
+      <div className="mt-5">
+        <GoogleButton text="signup_with" onCredential={onGoogle} />
+      </div>
     </AuthShell>
   );
 }
