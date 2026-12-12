@@ -4,6 +4,9 @@ import type { AdminEventItem, AdminStats, Booking, Category, EventItem, Page, Us
 export interface EventFilters {
   q?: string;
   category?: Category | '';
+  city?: string;
+  /** true hides sold-out events */
+  available?: boolean;
   startDate?: string;
   endDate?: string;
   minPrice?: number;
@@ -43,6 +46,7 @@ export const authApi = {
 };
 
 export const eventsApi = {
+  cities: (signal?: AbortSignal) => api<{ cities: { city: string; count: number }[] }>('/events/cities', { signal }),
   search: (f: EventFilters, signal?: AbortSignal) =>
     api<Page<EventItem>>(`/events/search${qs({ ...f })}`, { signal }),
   get: (id: string, signal?: AbortSignal) => api<{ event: EventItem }>(`/events/${id}`, { signal }),

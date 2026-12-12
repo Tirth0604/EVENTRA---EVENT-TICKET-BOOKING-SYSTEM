@@ -83,6 +83,26 @@ docker compose run --rm seed    # optional demo data
 
 The API container runs `prisma migrate deploy` on start. nginx serves the SPA and proxies `/api` on the same origin.
 
+## Email and Google sign-in (optional)
+
+Both are off until configured in `.env`; the app works without them.
+
+**Email (Gmail).** Account emails: welcome on sign-up, a sign-in alert with device and IP, a password-reset link, and a confirmation after any password change.
+1. Turn on 2-Step Verification for the Gmail account.
+2. Create an App Password (Google Account → Security → App passwords).
+3. Set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<your address>`, `SMTP_PASS=<the 16-character app password>`, `MAIL_FROM="Eventra <your address>"`.
+
+With `SMTP_HOST` empty, emails are written to the API log instead (handy for trying the reset flow locally).
+
+**Google sign-in.**
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID → Web application.
+2. Add `http://localhost:5173` (and your production URL) under Authorised JavaScript origins.
+3. Put the client ID in both `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`, then restart both servers.
+
+The backend verifies Google's ID token (signature, audience, expiry) and only accepts verified emails. An existing account with the same email is linked. Administrator accounts must sign in with their password.
+
+**Password reset.** Reset links are single-use, expire after 30 minutes, and only a SHA-256 hash of the token is stored. The forgot-password endpoint answers the same way whether or not an account exists. A reset or change signs out every session issued before it.
+
 ## Testing
 
 ```bash

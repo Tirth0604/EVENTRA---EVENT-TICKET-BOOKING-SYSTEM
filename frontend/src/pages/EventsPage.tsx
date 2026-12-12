@@ -42,6 +42,8 @@ export default function EventsPage() {
   // Hand-edited or stale URLs fall back to defaults instead of producing an API error.
   const rawCategory = params.get('category')?.toUpperCase() ?? '';
   const category = ((CATEGORIES as string[]).includes(rawCategory) ? rawCategory : '') as Category | '';
+  const city = params.get('city') ?? '';
+  const onlyAvailable = params.get('available') === 'true';
   const startDate = params.get('startDate') ?? '';
   const endDate = params.get('endDate') ?? '';
   const minPrice = params.get('minPrice') ?? '';
@@ -81,6 +83,8 @@ export default function EventsPage() {
   const filters: EventFilters = {
     q: urlQ || undefined,
     category: category || undefined,
+    city: city || undefined,
+    available: onlyAvailable || undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
     minPrice: minPrice ? rupeesToPaise(Number(minPrice)) : undefined,
@@ -99,10 +103,13 @@ export default function EventsPage() {
     placeholderData: keepPreviousData,
     enabled: localErrors.length === 0,
   });
+  const cities = useQuery({ queryKey: ['events', 'cities'], queryFn: ({ signal }) => eventsApi.cities(signal), staleTime: 5 * 60_000 });
 
   const active = [
     urlQ && { key: 'q', label: `“${urlQ}”` },
     category && { key: 'category', label: CATEGORY_LABEL[category] },
+    city && { key: 'city', label: `In ${city}` },
+    onlyAvailable && { key: 'available', label: 'Seats available' },
     startDate && { key: 'startDate', label: `From ${formatDate(`${startDate}T12:00:00+05:30`)}` },
     endDate && { key: 'endDate', label: `Until ${formatDate(`${endDate}T12:00:00+05:30`)}` },
     minPrice && { key: 'minPrice', label: `Min ₹${Number(minPrice).toLocaleString('en-IN')}` },
@@ -119,7 +126,13 @@ export default function EventsPage() {
   const noFilters = active.length === 0;
 
   const filterControls = (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.2fr)]">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.2fr)]">
+      <SelectField label="City" value={city} onChange={(e) => update({ city: e.target.value || null })}>
+        <option value="">All cities</option>
+        {/* keep a city from the URL selectable even if it has no upcoming events */}
+        {city && !cities.data?.cities.some((c) => c.city.toLowerCase() === city.toLowerCase()) && <option value={city}>{city}</option>}
+        {cities.data?.cities.map((c) => <option key={c.city} value={c.city}>{c.city} ({c.count})</option>)}
+      </SelectField>
       <TextField label="From" type="date" value={startDate} onChange={(e) => update({ startDate: e.target.value || null })} />
       <TextField label="Until" type="date" value={endDate} min={startDate || undefined} onChange={(e) => update({ endDate: e.target.value || null })} />
       <TextField label="Min price (₹)" type="number" inputMode="numeric" min={0} step={50} placeholder="0" value={minPrice} onChange={(e) => update({ minPrice: e.target.value || null })} />
@@ -127,6 +140,15 @@ export default function EventsPage() {
       <SelectField label="Sort by" value={sort} onChange={(e) => update({ sort: e.target.value === 'startsAt:asc' ? null : e.target.value })}>
         {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </SelectField>
+      <label className="flex cursor-pointer items-center gap-3 text-[15px] font-semibold sm:col-span-2 lg:col-span-6">
+        <input
+          type="checkbox"
+          checked={onlyAvailable}
+          onChange={(e) => update({ available: e.target.checked ? 'true' : null })}
+          className="size-5 cursor-pointer rounded accent-[var(--brand)]"
+        />
+        Only show events with seats left
+      </label>
     </div>
   );
 
@@ -180,7 +202,7 @@ export default function EventsPage() {
       {/* Desktop filters */}
       <div className="mt-5 hidden rounded-[22px] bg-surface p-5 ring-1 ring-line lg:block">{filterControls}</div>
 
-      <Modal open={sheetOpen} onOpenChange={setSheetOpen} title="Filters" description="Narrow events by date, price and order.">
+      <Modal open={sheetOpen} onOpenChange={setSheetOpen} title="Filters" description="Narrow events by city, date, price and availability.">
         {filterControls}
         <div className="mt-6 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={clearAll}>Clear all</Button>

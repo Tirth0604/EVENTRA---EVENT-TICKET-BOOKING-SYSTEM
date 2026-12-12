@@ -60,7 +60,7 @@ export async function api<T>(
   return json.data as T;
 }
 
-export function qs(params: Record<string, string | number | undefined | null>) {
+export function qs(params: Record<string, string | number | boolean | undefined | null>) {
   const s = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') s.set(k, String(v));
   const out = s.toString();
