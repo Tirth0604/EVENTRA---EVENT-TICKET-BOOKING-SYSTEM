@@ -23,3 +23,14 @@ describe('health endpoints', () => {
     expect(res.body).toEqual({ success: false, error: { code: 'NOT_FOUND', message: expect.any(String) } });
   });
 });
+
+describe('API documentation', () => {
+  const app = buildTestApp();
+  it('serves the OpenAPI document listing every mandatory endpoint', async () => {
+    const res = await request(app).get('/api/docs.json');
+    expect(res.status).toBe(200);
+    for (const p of ['/auth/register', '/auth/login', '/events', '/events/search', '/events/{id}', '/events/{id}/book', '/events/{id}/add-seats', '/bookings/me', '/bookings/{id}/cancel']) {
+      expect(res.body.paths).toHaveProperty([p]);
+    }
+  });
+});

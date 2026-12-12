@@ -10,6 +10,8 @@ import { systemClock, type Clock } from './utils/clock.js';
 import { logger } from './utils/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { buildRoutes } from './routes.js';
+import swaggerUi from 'swagger-ui-express';
+import { openApiDocument } from './docs/openapi.js';
 
 export interface AppDeps {
   db: Db;
@@ -33,6 +35,10 @@ export function createApp({ db, env, clock = systemClock }: AppDeps) {
       autoLogging: env.NODE_ENV !== 'test',
     }),
   );
+  // API docs (served before the strict CSP so the Swagger UI assets load)
+  app.get('/api/docs.json', (_req, res) => res.json(openApiDocument));
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, { customSiteTitle: 'Eventra API' }));
+
   app.use(helmet());
   const origins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
   app.use(cors({ origin: origins, credentials: true }));
