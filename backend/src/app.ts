@@ -1,0 +1,47 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { pinoHttp } from 'pino-http';
+import { randomUUID } from 'node:crypto';
+import type { Env } from './config/env.js';
+import type { Db } from './database/prisma.js';
+import { systemClock, type Clock } from './utils/clock.js';
+import { logger } from './utils/logger.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { buildRoutes } from './routes.js';
+
+export interface AppDeps {
+  db: Db;
+  env: Env;
+  clock?: Clock;
+}
+
+export function createApp({ db, env, clock = systemClock }: AppDeps) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const id = (req.headers['x-request-id'] as string) || randomUUID();
+        res.setHeader('x-request-id', id);
+        return id;
+      },
+      autoLogging: env.NODE_ENV !== 'test',
+    }),
+  );
+  app.use(helmet());
+  const origins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
+  app.use(cors({ origin: origins, credentials: true }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  app.use('/api', buildRoutes({ db, env, clock }));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

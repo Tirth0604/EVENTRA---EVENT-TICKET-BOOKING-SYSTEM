@@ -1,0 +1,27 @@
+import { Router } from 'express';
+import type { Env } from './config/env.js';
+import type { Db } from './database/prisma.js';
+import type { Clock } from './utils/clock.js';
+import { ok } from './utils/http.js';
+
+export interface RouteDeps {
+  db: Db;
+  env: Env;
+  clock: Clock;
+}
+
+export function buildRoutes({ db }: RouteDeps) {
+  const router = Router();
+
+  router.get('/health', (_req, res) => ok(res, { status: 'ok' }));
+  router.get('/ready', async (_req, res) => {
+    try {
+      await db.$queryRaw`SELECT 1`;
+      ok(res, { status: 'ready', database: 'up' });
+    } catch {
+      res.status(503).json({ success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' } });
+    }
+  });
+
+  return router;
+}
