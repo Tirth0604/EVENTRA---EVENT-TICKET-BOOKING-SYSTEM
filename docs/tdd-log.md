@@ -17,3 +17,4 @@ Real `vitest` outcomes recorded at each RED / GREEN step (copied from the termin
 | My bookings + cancellation | RED | `vitest run tests/integration/bookings.manage.test.ts tests/concurrency/cancellation.concurrency.test.ts` | 14 failed / 1 passed (the interleaved-invariant test passes vacuously while cancel is 404) |
 | My bookings + cancellation | GREEN | `vitest run` | 119 passed / 0 failed (10 concurrent cancels → 1 ok, 9 rejected, seats restored once) |
 | Update / delete / add-seats / admin stats | RED | `vitest run tests/integration/events.admin.test.ts` | 29 failed / 0 passed |
+| Update / delete / add-seats / admin stats | GREEN | `vitest run` | 148 passed / 0 failed |

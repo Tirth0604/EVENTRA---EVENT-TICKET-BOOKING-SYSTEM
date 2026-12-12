@@ -6,6 +6,8 @@ import { ok } from './utils/http.js';
 import { createAuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { authenticate } from './middleware/auth.js';
+import { createAdminService } from './modules/admin/service.js';
+import { adminRoutes } from './modules/admin/routes.js';
 import { createEventService } from './modules/events/service.js';
 import { eventRoutes } from './modules/events/routes.js';
 import { createBookingService } from './modules/bookings/service.js';
@@ -36,6 +38,7 @@ export function buildRoutes({ db, env, clock }: RouteDeps) {
   router.use('/events', eventBookingRoutes(bookings, requireAuth));
   router.use('/events', eventRoutes(createEventService(db, clock), requireAuth));
   router.use('/bookings', bookingRoutes(bookings, requireAuth));
+  router.use('/admin', adminRoutes(createAdminService(db, clock), requireAuth));
 
   return router;
 }

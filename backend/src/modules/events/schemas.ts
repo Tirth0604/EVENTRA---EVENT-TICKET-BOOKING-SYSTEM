@@ -113,3 +113,30 @@ export const searchEventsSchema = z
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
 
 export const eventIdSchema = z.object({ id: z.string() });
+
+export const updateEventSchema = z
+  .object({
+    eventCode: eventFields.eventCode.optional(),
+    name: eventFields.name.optional(),
+    venue: eventFields.venue.optional(),
+    category: eventFields.category.optional(),
+    startsAt: eventFields.startsAt.optional(),
+    ticketPrice: eventFields.ticketPrice.optional(),
+    description: eventFields.description,
+    imageUrl: eventFields.imageUrl,
+  })
+  .strict('Seat inventory cannot be edited here. Use the add-seats action instead.')
+  .refine((v) => Object.keys(v).length > 0, 'Provide at least one field to update.');
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+const SEAT_MESSAGE = `Seats must be a whole number between 1 and ${LIMITS.maxSeatsPerEvent}.`;
+export const addSeatsSchema = z
+  .object({
+    seats: z
+      .number({ required_error: SEAT_MESSAGE, invalid_type_error: SEAT_MESSAGE })
+      .int(SEAT_MESSAGE)
+      .min(1, SEAT_MESSAGE)
+      .max(LIMITS.maxSeatsPerEvent, SEAT_MESSAGE),
+  })
+  .strict();

@@ -5,7 +5,7 @@ import type { Clock } from '../../utils/clock.js';
 import { isUuid } from '../../utils/ids.js';
 import { paginate } from '../../utils/pagination.js';
 import { presentEvent } from './presenter.js';
-import type { CreateEventInput, SearchEventsInput } from './schemas.js';
+import { LIMITS, type CreateEventInput, type SearchEventsInput, type UpdateEventInput } from './schemas.js';
 
 export function isUniqueViolation(e: unknown) {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -78,6 +78,72 @@ export function createEventService(db: Db, clock: Clock) {
         items: rows.map((e) => presentEvent(e, now)),
         pagination: paginate(filters.page, filters.limit, total),
       };
+    },
+
+    async update(id: string, input: UpdateEventInput) {
+      if (!isUuid(id)) throw eventNotFound();
+      const now = clock();
+      try {
+        const updated = await db.$transaction(async (tx) => {
+          // Lock the event row so a concurrent booking cannot slip in between the check and the update.
+          const locked = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM events WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
+          if (locked.length === 0) throw eventNotFound();
+          if (input.startsAt && input.startsAt.getTime() <= now.getTime()) {
+            const active = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
+            if (active > 0) {
+              throw AppError.conflict('RESCHEDULE_NOT_ALLOWED', 'An event with confirmed bookings cannot be moved into the past.');
+            }
+          }
+          return tx.event.update({ where: { id }, data: input });
+        });
+        return presentEvent(updated, now);
+      } catch (e) {
+        if (isUniqueViolation(e)) throw duplicateCode();
+        throw e;
+      }
+    },
+
+    async remove(id: string) {
+      if (!isUuid(id)) throw eventNotFound();
+      const now = clock();
+      await db.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM events WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
+        if (locked.length === 0) throw eventNotFound();
+        const active = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
+        if (active > 0) {
+          throw AppError.conflict(
+            'EVENT_HAS_ACTIVE_BOOKINGS',
+            `This event has ${active} confirmed booking${active === 1 ? '' : 's'} and cannot be deleted. Bookings must be cancelled first.`,
+            { confirmedBookings: active },
+          );
+        }
+        await tx.event.update({ where: { id }, data: { deletedAt: now } });
+      });
+    },
+
+    /** Increments total and available seats atomically, capped to prevent integer overflow. */
+    async addSeats(id: string, seats: number) {
+      if (!isUuid(id)) throw eventNotFound();
+      const now = clock();
+      const rows = await db.$queryRaw<{ id: string }[]>`
+        UPDATE events
+           SET total_seats = total_seats + ${seats}::int,
+               seats_available = seats_available + ${seats}::int,
+               updated_at = ${now}
+         WHERE id = ${id}::uuid AND deleted_at IS NULL
+           AND total_seats + ${seats}::int <= ${LIMITS.maxSeatsPerEvent}::int
+     RETURNING id`;
+      const event = await findActive(id);
+      if (!event) throw eventNotFound();
+      if (rows.length === 0) {
+        throw AppError.badRequest(
+          'INVALID_SEAT_QUANTITY',
+          `An event can have at most ${LIMITS.maxSeatsPerEvent.toLocaleString('en-IN')} seats (currently ${event.totalSeats.toLocaleString('en-IN')}).`,
+        );
+      }
+      return presentEvent(event, now);
     },
 
     async getById(id: string) {

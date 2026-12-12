@@ -3,11 +3,12 @@ import { requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { created, ok } from '../../utils/http.js';
 import type { EventService } from './service.js';
-import { createEventSchema, searchEventsSchema } from './schemas.js';
+import { addSeatsSchema, createEventSchema, searchEventsSchema, updateEventSchema } from './schemas.js';
 
 export function eventRoutes(events: EventService, authenticate: RequestHandler) {
   const router = Router();
   const admin = [authenticate, requireRole('ADMIN')];
+  const id = (p: unknown) => p as string;
 
   // Static routes must be registered before /:id
   router.get('/', authenticate, validate('query', searchEventsSchema), async (_req, res) => {
@@ -19,12 +20,25 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
   });
 
   router.get('/:id', authenticate, async (req, res) => {
-    ok(res, { event: await events.getById(req.params.id as string) });
+    ok(res, { event: await events.getById(id(req.params.id)) });
   });
 
   router.post('/', ...admin, validate('body', createEventSchema), async (_req, res) => {
-    const event = await events.create(res.locals.body);
-    created(res, { event }, 'Event created successfully');
+    created(res, { event: await events.create(res.locals.body) }, 'Event created successfully');
+  });
+
+  router.put('/:id', ...admin, validate('body', updateEventSchema), async (req, res) => {
+    ok(res, { event: await events.update(id(req.params.id), res.locals.body) }, 'Event updated successfully');
+  });
+
+  router.delete('/:id', ...admin, async (req, res) => {
+    await events.remove(id(req.params.id));
+    ok(res, null, 'Event deleted successfully');
+  });
+
+  router.post('/:id/add-seats', ...admin, validate('body', addSeatsSchema, 'INVALID_SEAT_QUANTITY'), async (req, res) => {
+    const event = await events.addSeats(id(req.params.id), res.locals.body.seats);
+    ok(res, { event }, `${res.locals.body.seats} seats added`);
   });
 
   return router;
