@@ -1,4 +1,5 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { authenticate, requireRole } from '../../src/middleware/auth.js';
@@ -10,6 +11,7 @@ import { bearer, createUser } from '../fixtures/auth.js';
 function appWithAdminRoute() {
   const app = express();
   app.use(express.json());
+  app.use(cookieParser());
   app.post('/admin-only', authenticate(testDb, testEnv), requireRole('ADMIN'), (_req, res) => {
     res.json({ ok: true });
   });

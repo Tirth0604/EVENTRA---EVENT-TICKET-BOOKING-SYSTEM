@@ -7,3 +7,4 @@ Real `vitest` outcomes recorded at each RED / GREEN step (copied from the termin
 | Registration | RED | `vitest run tests/integration/auth.register.test.ts` | 14 failed / 0 passed — `expected 404 to be 201` (route missing) |
 | Registration | GREEN | `vitest run` | 17 passed / 0 failed |
 | Login / JWT / roles | RED | `vitest run tests/integration/auth.login.test.ts tests/unit` | login suite 12 failed (404, route missing); authorize suite fails to import `src/middleware/auth.js` |
+| Login / JWT / roles | GREEN | `vitest run` | 34 passed (one fix to the test harness: mini app lacked cookie-parser) |

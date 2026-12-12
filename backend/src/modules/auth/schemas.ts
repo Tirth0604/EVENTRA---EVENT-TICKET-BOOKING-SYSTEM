@@ -28,3 +28,12 @@ export const registerSchema = z
   .strict();
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z
+  .object({
+    email: emailSchema,
+    password: z.string({ required_error: 'Password is required.' }).min(1, 'Password is required.').max(128),
+  })
+  .strict();
+
+export type LoginInput = z.infer<typeof loginSchema>;

@@ -5,6 +5,7 @@ import type { Clock } from './utils/clock.js';
 import { ok } from './utils/http.js';
 import { createAuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
+import { authenticate } from './middleware/auth.js';
 
 export interface RouteDeps {
   db: Db;
@@ -12,7 +13,8 @@ export interface RouteDeps {
   clock: Clock;
 }
 
-export function buildRoutes({ db }: RouteDeps) {
+export function buildRoutes({ db, env }: RouteDeps) {
+  const requireAuth = authenticate(db, env);
   const router = Router();
 
   router.get('/health', (_req, res) => ok(res, { status: 'ok' }));
@@ -25,7 +27,7 @@ export function buildRoutes({ db }: RouteDeps) {
     }
   });
 
-  router.use('/auth', authRoutes(createAuthService(db)));
+  router.use('/auth', authRoutes(createAuthService(db, env), env, requireAuth));
 
   return router;
 }
