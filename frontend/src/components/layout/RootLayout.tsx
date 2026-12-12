@@ -7,6 +7,7 @@ import { FullPageLoader } from './FullPageLoader';
 import { Logo } from '@/components/brand/Logo';
 import { useOnline } from '@/hooks/useOnline';
 import { ScrollToTop } from './ScrollToTop';
+import { IntroOverlay } from './IntroOverlay';
 
 export function RootLayout() {
   const { pathname } = useLocation();
@@ -37,6 +38,7 @@ export function RootLayout() {
         </Suspense>
       </main>
       <SiteFooter />
+      <IntroOverlay />
     </div>
   );
 }

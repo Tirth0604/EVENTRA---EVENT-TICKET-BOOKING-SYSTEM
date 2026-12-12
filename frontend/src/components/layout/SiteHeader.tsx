@@ -46,14 +46,14 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/60 bg-canvas/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-6 px-5 sm:px-8">
-        <Link to="/" className="rounded-lg" aria-label="Eventra home">
+        <Link to="/" className="rounded-lg" aria-label="Eventra home" data-brand-logo data-nav-in>
           <Logo />
         </Link>
 
         <nav aria-label="Main" className="hidden flex-1 md:block">
           <ul className="flex items-center gap-1">
-            {items.map((item) => (
-              <li key={item.to}>
+            {items.map((item, i) => (
+              <li key={item.to} data-nav-in style={{ '--i': i + 1 } as React.CSSProperties}>
                 <NavLink
                   to={item.to}
                   end={item.end}
@@ -80,7 +80,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+          <Button data-nav-in style={{ '--i': items.length + 1 } as React.CSSProperties} variant="ghost" size="icon" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.span key={theme} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
                 {theme === 'dark' ? <Sun /> : <Moon />}
@@ -91,7 +91,7 @@ export function SiteHeader() {
           {user ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line hover:bg-raised md:flex" aria-label={`Account menu for ${user.name}`}>
+                <button data-nav-in style={{ '--i': items.length + 2 } as React.CSSProperties} className="hidden items-center gap-2 rounded-full p-1 pr-3 ring-1 ring-line transition-colors hover:bg-raised md:flex" aria-label={`Account menu for ${user.name}`}>
                   <span className="grid size-8 place-items-center rounded-full bg-sun font-display text-base font-extrabold text-sun-ink">{initials(user.name)}</span>
                   <span className="max-w-32 truncate text-sm font-semibold">{user.name.split(' ')[0]}</span>
                 </button>
@@ -120,7 +120,7 @@ export function SiteHeader() {
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
           ) : (
-            <div className="hidden items-center gap-2 md:flex">
+            <div data-nav-in style={{ '--i': items.length + 2 } as React.CSSProperties} className="hidden items-center gap-2 md:flex">
               <Button asChild variant="ghost" size="sm">
                 <Link to="/login" state={{ from: location.pathname }}>Log in</Link>
               </Button>
@@ -132,7 +132,7 @@ export function SiteHeader() {
 
           <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
             <Dialog.Trigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+              <Button data-nav-in style={{ '--i': items.length + 2 } as React.CSSProperties} variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
                 <Menu />
               </Button>
             </Dialog.Trigger>

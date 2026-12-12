@@ -82,6 +82,7 @@
   }
   body {
     @apply bg-canvas text-fg font-sans;
+    transition: background-color 0.35s ease, color 0.35s ease; /* smooth theme switch */
     font-feature-settings: 'ss01', 'tnum';
   }
   h1,
@@ -152,6 +153,47 @@
 }
 @keyframes marquee {
   to { transform: translateX(-50%); }
+}
+/* Navbar stagger during the first-visit intro (timing: INTRO.navStart in src/lib/intro.ts). */
+@keyframes nav-in {
+  from { opacity: 0; transform: translateY(-15px); }
+}
+:root[data-intro='play'] [data-nav-in] {
+  animation: nav-in 0.35s var(--ease-stage) both;
+  animation-delay: calc(1.35s + var(--i, 0) * 60ms);
+}
+/* Hero idle float, ground shadow and orbit pass (timing: HERO in src/lib/intro.ts). */
+.hero-float {
+  animation: hero-float var(--fd) ease-in-out both infinite alternate;
+}
+@keyframes hero-float {
+  to { transform: translateY(var(--fy)) rotate(var(--fr)); }
+}
+.hero-shadow {
+  animation: hero-shadow 3.4s ease-in-out 2.1s infinite alternate;
+}
+@keyframes hero-shadow {
+  to { transform: scaleX(0.9); opacity: 0.75; }
+}
+[data-float='off'] :is(.hero-float, .hero-shadow) {
+  animation-play-state: paused;
+}
+.hero-orbit {
+  animation: hero-orbit 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes hero-orbit {
+  from { stroke-dashoffset: -0.62; }
+  to { stroke-dashoffset: 0.12; }
+}
+.hero-orbit-fade {
+  animation: hero-orbit-fade 1s linear both;
+}
+@keyframes hero-orbit-fade {
+  0%, 100% { opacity: 0; }
+  20%, 65% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-float, .hero-shadow { animation: none; }
 }
 @keyframes spin-slow {
   to { transform: rotate(360deg); }

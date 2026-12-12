@@ -1,14 +1,21 @@
 import { cn } from '@/lib/cn';
 
-/** Eventra wordmark: a torn ticket stub + condensed poster lettering. */
+/** The ticket mark: a notched forest-green stub with a four-point star. */
+export function TicketMark({ className, children }: { className?: string; children?: React.ReactNode }) {
+  return (
+    <svg viewBox="0 0 34 24" className={className} aria-hidden>
+      <path d="M0.5 1H33.5V7Q25.5 12 33.5 17V23H0.5V17Q8.5 12 0.5 7Z" fill="var(--brand)" />
+      <path d="M16.5 3Q18 10.5 26 12Q18 13.5 16.5 21Q15 13.5 7 12Q15 10.5 16.5 3Z" fill="var(--brand-ink)" />
+      {children}
+    </svg>
+  );
+}
+
+/** Eventra wordmark: ticket mark + condensed poster lettering. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
-      <svg viewBox="0 0 40 28" className="h-6 w-auto" aria-hidden>
-        <path d="M2 2h36v8a4 4 0 0 0 0 8v8H2v-8a4 4 0 0 0 0-8z" fill="var(--fg)" />
-        <path d="M27 4v20" stroke="var(--canvas)" strokeWidth="2" strokeDasharray="2.5 2.5" />
-        <circle cx="14" cy="14" r="5" fill="var(--brand)" />
-      </svg>
+      <TicketMark className="h-6 w-auto" />
       <span className="font-display text-[26px] font-black uppercase leading-none tracking-[0.02em]">Eventra</span>
     </span>
   );
