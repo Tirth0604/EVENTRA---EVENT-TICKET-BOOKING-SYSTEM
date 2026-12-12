@@ -20,6 +20,8 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default('Eventra <no-reply@eventra.dev>'),
+  /** Brevo transactional email API key; used instead of SMTP when set. MAIL_FROM must be a verified Brevo sender. */
+  BREVO_API_KEY: z.string().min(1).optional(),
   /** OAuth client ID from Google Cloud Console. Unset = Google sign-in disabled. */
   GOOGLE_CLIENT_ID: z.string().optional(),
   /**
@@ -46,8 +48,12 @@ function productionProblems(env: Env, source: NodeJS.ProcessEnv) {
     if (urls.every((u) => LOCAL.test(u))) return problems;
     problems.push('LOCAL_PREVIEW: only allowed when APP_URL and CORS_ORIGINS are all localhost');
   }
-  for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'APP_URL'] as const) {
-    if (!source[key]) problems.push(`${key}: required in production`);
+  const mailKeys = source.BREVO_API_KEY
+    ? (['MAIL_FROM'] as const)
+    : (['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] as const);
+  for (const key of [...mailKeys, 'APP_URL'] as const) {
+    if (!source[key])
+      problems.push(`${key}: required in production${key.startsWith('SMTP') ? ' (or set BREVO_API_KEY)' : ''}`);
   }
   if (source.APP_URL && !isHttps(env.APP_URL))
     problems.push('APP_URL: must be the public https:// address in production');

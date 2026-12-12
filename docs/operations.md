@@ -12,7 +12,7 @@ The API refuses to start with `NODE_ENV=production` unless all of these hold (se
 | `APP_URL` | The public `https://` address of the web app (used in email links) |
 | `CORS_ORIGINS` | Comma-separated `https://` origins allowed to call the API |
 | `COOKIE_SECURE` | `true` (session cookie only sent over HTTPS) |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | A real mail provider; without them email would silently go nowhere |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | A real mail provider; without them email would silently go nowhere. Alternatively `BREVO_API_KEY` + `MAIL_FROM` (a verified Brevo sender) |
 | `JWT_SECRET` | 32+ random characters, unique per environment |
 | `DATABASE_URL` | The production database |
 
