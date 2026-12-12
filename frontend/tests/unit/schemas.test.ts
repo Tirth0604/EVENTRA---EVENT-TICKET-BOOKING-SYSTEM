@@ -26,7 +26,7 @@ describe('auth form schemas', () => {
 
 describe('event form schema', () => {
   const valid = {
-    eventCode: 'qa-rooftop', name: 'Rooftop Sessions', venue: 'Terrace, Pune', category: 'MUSIC',
+    eventCode: 'qa-rooftop', name: 'Rooftop Sessions', venue: 'Terrace', city: 'Pune', category: 'MUSIC',
     date: '2099-02-14', time: '19:30', ticketPrice: '799', totalSeats: '120', description: '', imageUrl: '',
   };
 
@@ -56,5 +56,12 @@ describe('event form schema', () => {
   it('only accepts http(s) image URLs', () => {
     expect(issues(eventFormSchema('create').safeParse({ ...valid, imageUrl: 'javascript:alert(1)' })).imageUrl).toBeDefined();
     expect(eventFormSchema('create').safeParse({ ...valid, imageUrl: 'https://images.example.com/a.jpg' }).success).toBe(true);
+  });
+});
+
+describe('event form schema: city', () => {
+  it('requires a city', () => {
+    const r = eventFormSchema('edit').safeParse({ eventCode: 'ABC', name: 'Show', venue: 'Hall', city: ' ', category: 'MUSIC', date: '2099-01-01', time: '10:00', ticketPrice: '1' });
+    expect(issues(r).city).toBe('Enter a city.');
   });
 });

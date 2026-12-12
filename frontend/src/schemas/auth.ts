@@ -38,7 +38,7 @@ export const resetSchema = z
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords don’t match.' });
 
 export const changePasswordSchema = z
-  .object({ currentPassword: z.string(), newPassword, confirmPassword: z.string().min(1, 'Confirm your password.') })
+  .object({ currentPassword: z.string().optional(), newPassword, confirmPassword: z.string().min(1, 'Confirm your password.') })
   .refine((v) => v.newPassword === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords don’t match.' });
 
 export type ForgotValues = z.infer<typeof forgotSchema>;

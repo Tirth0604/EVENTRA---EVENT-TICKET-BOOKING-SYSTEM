@@ -17,6 +17,8 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = {}) {
 export function formatTime(iso: string) {
   return new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso));
 }
+/** Venue and city as one line, e.g. "NSCI Dome, Mumbai". */
+export const place = (e: { venue: string; city: string }) => `${e.venue}, ${e.city}`;
 export function formatDateTime(iso: string) {
   return `${formatDate(iso, { weekday: 'short' })}, ${formatTime(iso)} IST`;
 }

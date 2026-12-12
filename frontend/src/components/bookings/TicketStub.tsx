@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MapPin } from 'lucide-react';
 import type { Booking } from '@/types/api';
-import { CATEGORY_LABEL, dateParts, formatDate, formatINR, formatTime, plural } from '@/lib/format';
+import { CATEGORY_LABEL, dateParts, formatDate, formatINR, formatTime, place, plural } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { Poster } from '@/components/events/Poster';
 
 export function bookingState(b: Booking): { label: string; cls: string } {
   if (b.status === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-bad/15 text-bad ring-bad/40' };
-  if (b.event.hasStarted) return { label: 'Attended / past', cls: 'bg-fg/10 text-muted ring-line' };
+  if (b.event.hasStarted) return { label: 'Past event', cls: 'bg-fg/10 text-muted ring-line' };
   return { label: 'Confirmed', cls: 'bg-ok/15 text-ok ring-ok/40' };
 }
 
@@ -32,7 +32,7 @@ export function TicketStub({ booking, actions, large, linkTitle = true }: { book
           <p className="mt-2 text-[15px] text-muted">
             <time dateTime={booking.event.startsAt}>{formatDate(booking.event.startsAt, { weekday: 'short' })}, {formatTime(booking.event.startsAt)} IST</time>
           </p>
-          <p className="mt-1 flex items-center gap-1.5 text-[15px] text-muted"><MapPin className="size-4 shrink-0" aria-hidden />{booking.event.venue}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-[15px] text-muted"><MapPin className="size-4 shrink-0" aria-hidden />{place(booking.event)}</p>
           {actions && <div className="mt-5 flex flex-wrap gap-2">{actions}</div>}
         </div>
       </div>

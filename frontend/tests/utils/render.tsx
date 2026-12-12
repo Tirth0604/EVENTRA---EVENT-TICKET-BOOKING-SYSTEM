@@ -67,8 +67,9 @@ export function mockApi(handler: Handler) {
   return spy;
 }
 
-export const ok = (data: unknown, status = 200) => ({ status, body: { success: true, message: 'ok', data } });
-export const fail = (status: number, code: string, message: string) => ({ status, body: { success: false, error: { code, message } } });
+export type Reply = { status: number; body: unknown };
+export const ok = (data: unknown, status = 200): Reply => ({ status, body: { success: true, message: 'ok', data } });
+export const fail = (status: number, code: string, message: string): Reply => ({ status, body: { success: false, error: { code, message } } });
 
 export const aUser = (over: Partial<User> = {}): User => ({
   id: 'u1', name: 'Aarav Mehta', email: 'aarav@example.test', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z',

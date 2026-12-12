@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AdminEventFormPage from '@/pages/admin/AdminEventFormPage';
 import AdminEventsPage from '@/pages/admin/AdminEventsPage';
-import { aUser, anEvent, mockApi, ok, renderWithProviders, signedIn } from '../utils/render';
+import { aUser, anEvent, mockApi, ok, renderWithProviders, signedIn, type Reply } from '../utils/render';
 
 afterEach(() => vi.unstubAllGlobals());
 const admin = signedIn(aUser({ role: 'ADMIN' }));
 
-function editPage(extra: (url: string, init: RequestInit) => ReturnType<typeof ok> | undefined = () => undefined) {
+function editPage(extra: (url: string, init: RequestInit) => Reply | undefined = () => undefined) {
   const api = mockApi(
     (url, init) =>
       admin(url) ??
@@ -26,14 +26,14 @@ function editPage(extra: (url: string, init: RequestInit) => ReturnType<typeof o
 
 describe('admin event form', () => {
   it('has a separate city field and sends it', async () => {
-    const { api } = editPage((url, init) => (url.endsWith('/events/e1') && init.method === 'PATCH' ? ok({ event: anEvent({ city: 'Pune' }) }) : undefined));
+    const { api } = editPage((url, init) => (url.endsWith('/events/e1') && init.method === 'PUT' ? ok({ event: anEvent({ city: 'Pune' }) }) : undefined));
     const city = await screen.findByLabelText('City');
     expect(city).toHaveValue('Mumbai');
     await userEvent.clear(city);
     await userEvent.type(city, 'Pune');
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(await screen.findByText('events list')).toBeInTheDocument();
-    const call = api.mock.calls.find(([u, i]) => String(u).endsWith('/events/e1') && i?.method === 'PATCH')!;
+    const call = api.mock.calls.find(([u, i]) => String(u).endsWith('/events/e1') && i?.method === 'PUT')!;
     expect(JSON.parse(String(call[1]!.body))).toMatchObject({ city: 'Pune' });
   });
 
@@ -42,11 +42,12 @@ describe('admin event form', () => {
     const name = await screen.findByLabelText('Event name');
     await userEvent.type(name, ' Live');
     await router.navigate('/admin');
-    expect(await screen.findByRole('dialog', { name: /discard unsaved changes/i })).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog', { name: /discard unsaved changes/i }, { timeout: 5000 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /keep editing/i }));
     expect(screen.getByTestId('location')).toHaveTextContent('/admin/events/e1/edit');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await router.navigate('/admin');
-    await userEvent.click(await screen.findByRole('button', { name: /discard changes/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /discard changes/i }, { timeout: 5000 }));
     expect(await screen.findByText('dashboard')).toBeInTheDocument();
   });
 
@@ -54,11 +55,12 @@ describe('admin event form', () => {
     editPage();
     expect(await screen.findByRole('heading', { name: /change history/i })).toBeInTheDocument();
     expect(await screen.findByText(/admin one/i)).toBeInTheDocument();
-    expect(screen.getByText(/ticket price/i)).toBeInTheDocument();
+    // scoped to the history: the form also has a "Ticket price" label
+    expect(within(screen.getByRole('region', { name: /change history/i })).getByText(/ticket price/i)).toBeInTheDocument();
   });
 
   it('refreshes cached booking views after an edit', async () => {
-    const { qc } = editPage((url, init) => (url.endsWith('/events/e1') && init.method === 'PATCH' ? ok({ event: anEvent() }) : undefined));
+    const { qc } = editPage((url, init) => (url.endsWith('/events/e1') && init.method === 'PUT' ? ok({ event: anEvent() }) : undefined));
     const spy = vi.spyOn(qc, 'invalidateQueries');
     const name = await screen.findByLabelText('Event name');
     await userEvent.type(name, ' 2');

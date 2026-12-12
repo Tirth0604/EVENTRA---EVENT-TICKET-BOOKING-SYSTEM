@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, ImageOff, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@/api/client';
-import { eventsApi, type EventPayload } from '@/api/endpoints';
+import { adminApi, eventsApi, type EventPayload } from '@/api/endpoints';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextArea, TextField } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState, Skeleton, StatusTag } from '@/components/ui/misc';
-import { CATEGORIES, CATEGORY_LABEL, isoToIstLocal, paiseToRupees, rupeesToPaise } from '@/lib/format';
+import { CATEGORIES, CATEGORY_LABEL, formatDateTime, formatINR, isoToIstLocal, paiseToRupees, rupeesToPaise } from '@/lib/format';
 import { eventFormSchema, type EventFormInput, type EventFormValues } from '@/schemas/event';
-import type { Category, EventItem } from '@/types/api';
+import type { AuditEntry, Category, EventItem } from '@/types/api';
 import { AddSeatsDialog, DeleteEventDialog } from './AdminEventsPage';
 
 export default function AdminEventFormPage() {
@@ -28,7 +29,7 @@ function toDefaults(e?: EventItem): Partial<EventFormInput> {
   if (!e) return { category: 'CONCERT', ticketPrice: 499, totalSeats: 100, description: '', imageUrl: '' } as Partial<EventFormInput>;
   const local = isoToIstLocal(e.startsAt);
   return {
-    eventCode: e.eventCode, name: e.name, venue: e.venue, category: e.category,
+    eventCode: e.eventCode, name: e.name, venue: e.venue, city: e.city, category: e.category,
     date: local.slice(0, 10), time: local.slice(11, 16), ticketPrice: paiseToRupees(e.ticketPrice),
     description: e.description ?? '', imageUrl: e.imageUrl ?? '',
   };
@@ -47,7 +48,9 @@ function EventForm({ event }: { event?: EventItem }) {
   const [imgOk, setImgOk] = useState(true);
   useEffect(() => setImgOk(true), [imageUrl]);
 
-  // Warn before closing the tab with unsaved edits.
+  // Unsaved edits are guarded on every route change (sidebar, header, back button) and on tab close.
+  const done = useRef(false); // set once saved or deleted, so the redirect isn't blocked
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => isDirty && !done.current && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (!isDirty) return;
     const h = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -55,14 +58,11 @@ function EventForm({ event }: { event?: EventItem }) {
     return () => window.removeEventListener('beforeunload', h);
   }, [isDirty]);
 
-  const leave = () => {
-    if (isDirty && !window.confirm('Discard your unsaved changes?')) return;
-    navigate('/admin/events');
-  };
+  const leave = () => navigate('/admin/events');
 
   const onSubmit = async (v: EventFormValues) => {
     const payload: EventPayload = {
-      eventCode: v.eventCode, name: v.name, venue: v.venue, category: v.category as Category,
+      eventCode: v.eventCode, name: v.name, venue: v.venue, city: v.city, category: v.category as Category,
       startsAt: `${v.date}T${v.time}:00+05:30`, ticketPrice: rupeesToPaise(v.ticketPrice),
       description: v.description || null, imageUrl: v.imageUrl || null,
       ...(mode === 'create' && { totalSeats: Number(v.totalSeats) }),
@@ -71,8 +71,12 @@ function EventForm({ event }: { event?: EventItem }) {
       const res = event ? await eventsApi.update(event.id, payload) : await eventsApi.create(payload);
       void qc.invalidateQueries({ queryKey: ['admin'] });
       void qc.invalidateQueries({ queryKey: ['events'] });
+      // Bookings embed event details (time, venue), so cached booking views must refresh too.
+      void qc.invalidateQueries({ queryKey: ['bookings'] });
+      void qc.invalidateQueries({ queryKey: ['booking'] });
       qc.setQueryData(['event', res.event.id], res);
       toast.success(event ? 'Event updated' : 'Event created', { description: res.event.name });
+      done.current = true;
       navigate('/admin/events', { replace: true });
     } catch (e) {
       if (e instanceof ApiError && e.code === 'DUPLICATE_EVENT_CODE') {
@@ -106,11 +110,12 @@ function EventForm({ event }: { event?: EventItem }) {
           </div>
           <TextArea label="Description" rows={5} error={errors.description?.message} {...register('description')} />
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextField label="Venue" error={errors.venue?.message} {...register('venue')} />
-            <SelectField label="Category" error={errors.category?.message} {...register('category')}>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
-            </SelectField>
+            <TextField label="Venue" placeholder="NSCI Dome" error={errors.venue?.message} {...register('venue')} />
+            <TextField label="City" placeholder="Mumbai" error={errors.city?.message} hint="Used for the city filter." {...register('city')} />
           </div>
+          <SelectField label="Category" error={errors.category?.message} {...register('category')}>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+          </SelectField>
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField label="Date" type="date" error={errors.date?.message} hint="India Standard Time" {...register('date')} />
             <TextField label="Start time" type="time" error={errors.time?.message} {...register('time')} />
@@ -155,12 +160,75 @@ function EventForm({ event }: { event?: EventItem }) {
         </aside>
       </form>
 
+      {event && <ChangeHistory eventId={event.id} />}
+
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        onOpenChange={(o) => { if (!o) blocker.reset?.(); }}
+        title="Discard unsaved changes?"
+        description="You have edits that haven’t been saved. Leaving now loses them."
+        cancelLabel="Keep editing"
+        confirmLabel="Discard changes"
+        destructive
+        onConfirm={() => blocker.proceed?.()}
+      />
+
       {event && (
         <>
           <AddSeatsDialog event={seatsOpen ? { ...event, confirmedTickets: 0, confirmedBookings: 0 } : null} onClose={() => setSeatsOpen(false)} />
-          <DeleteEventDialog event={deleteOpen ? event : null} onClose={() => setDeleteOpen(false)} onDeleted={() => navigate('/admin/events', { replace: true })} />
+          <DeleteEventDialog event={deleteOpen ? event : null} onClose={() => setDeleteOpen(false)} onDeleted={() => { done.current = true; navigate('/admin/events', { replace: true }); }} />
         </>
       )}
     </div>
+  );
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  EVENT_CREATED: 'Created', EVENT_UPDATED: 'Updated', EVENT_DELETED: 'Deleted', SEATS_ADDED: 'Seats added',
+};
+const FIELD_LABEL: Record<string, string> = {
+  eventCode: 'event code', name: 'name', venue: 'venue', city: 'city', category: 'category', startsAt: 'start time',
+  ticketPrice: 'ticket price', totalSeats: 'total seats', seatsAvailable: 'seats available', description: 'description', imageUrl: 'image',
+};
+
+function showValue(field: string, v: unknown) {
+  if (v === null || v === undefined || v === '') return 'none';
+  if (field === 'ticketPrice' && typeof v === 'number') return formatINR(v);
+  if (field === 'startsAt' && typeof v === 'string') return formatDateTime(v);
+  if (field === 'description') return 'edited';
+  return String(v);
+}
+
+/** Who changed what and when, newest first (from the server's audit log). */
+function ChangeHistory({ eventId }: { eventId: string }) {
+  const q = useQuery({ queryKey: ['admin', 'audit', eventId], queryFn: ({ signal }) => adminApi.audit(eventId, signal) });
+  return (
+    <section aria-labelledby="history-h" className="mt-10 rounded-[22px] bg-surface p-6 ring-1 ring-line sm:p-8">
+      <h2 id="history-h" className="font-display text-3xl font-black uppercase">Change history</h2>
+      {q.isPending ? (
+        <Skeleton className="mt-4 h-20" />
+      ) : q.isError ? (
+        <p className="mt-4 text-muted">Couldn’t load the history. <button className="font-semibold underline" onClick={() => q.refetch()}>Try again</button></p>
+      ) : q.data.entries.length === 0 ? (
+        <p className="mt-4 text-muted">No recorded changes yet.</p>
+      ) : (
+        <ol className="mt-4 grid gap-4">
+          {q.data.entries.map((e: AuditEntry) => (
+            <li key={e.id} className="border-l-2 border-line pl-4">
+              <p className="font-semibold">{ACTION_LABEL[e.action] ?? e.action} by {e.actor?.name ?? 'a removed admin'}</p>
+              <p className="text-sm text-muted"><time dateTime={e.createdAt}>{formatDateTime(e.createdAt)}</time></p>
+              {e.action === 'EVENT_UPDATED' && e.changes && (
+                <ul className="mt-1 text-sm">
+                  {Object.entries(e.changes).map(([field, c]) => {
+                    const { from, to } = (c ?? {}) as { from?: unknown; to?: unknown };
+                    return <li key={field}><span className="capitalize">{FIELD_LABEL[field] ?? field}</span>: {showValue(field, from)} → {showValue(field, to)}</li>;
+                  })}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

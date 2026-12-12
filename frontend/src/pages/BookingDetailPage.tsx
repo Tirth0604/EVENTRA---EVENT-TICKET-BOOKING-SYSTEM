@@ -5,9 +5,10 @@ import { ArrowLeft, CalendarPlus } from 'lucide-react';
 import { bookingsApi } from '@/api/endpoints';
 import { TicketStub } from '@/components/bookings/TicketStub';
 import { Button } from '@/components/ui/button';
-import { EmptyState, Skeleton } from '@/components/ui/misc';
+import { Skeleton } from '@/components/ui/misc';
+import { LoadError } from '@/components/ui/LoadError';
 import { CancelBookingDialog } from '@/features/bookings/CancelBookingDialog';
-import { downloadIcs } from '@/lib/calendar';
+import { ASSUMED_HOURS, downloadIcs } from '@/lib/calendar';
 import { formatDateTime, formatINR } from '@/lib/format';
 
 export default function BookingDetailPage() {
@@ -19,7 +20,7 @@ export default function BookingDetailPage() {
   if (q.isError) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20">
-        <EmptyState title="Booking not found" body="This booking doesn’t exist or belongs to another account." action={<Button asChild><Link to="/bookings">Go to my bookings</Link></Button>} />
+        <LoadError error={q.error} thing="booking" notFoundBody="This booking doesn’t exist or belongs to another account." back={{ to: '/bookings', label: 'Go to my bookings' }} onRetry={() => q.refetch()} retrying={q.isFetching} />
       </div>
     );
   }
@@ -40,7 +41,9 @@ export default function BookingDetailPage() {
       </dl>
       <div className="mt-8 flex flex-wrap gap-3">
         {!b.event.isDeleted && <Button asChild variant="secondary"><Link to={`/events/${b.event.id}`}>View event</Link></Button>}
-        {b.status === 'CONFIRMED' && !b.event.hasStarted && <Button variant="ghost" onClick={() => downloadIcs(b)}><CalendarPlus /> Add to calendar</Button>}
+        {b.status === 'CONFIRMED' && !b.event.hasStarted && (
+          <Button variant="ghost" onClick={() => downloadIcs(b)} title={`Uses an assumed ${ASSUMED_HOURS}-hour duration; events don’t list an end time yet.`}><CalendarPlus /> Add to calendar</Button>
+        )}
         {b.canCancel ? (
           <Button variant="danger" onClick={() => setCancelOpen(true)}>Cancel booking</Button>
         ) : b.status === 'CONFIRMED' ? (

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { Toaster } from 'sonner';
@@ -7,7 +7,7 @@ import { ApiError } from '@/api/client';
 import { SessionProvider } from '@/features/auth/session';
 import { RequireAdmin, RequireAuth } from '@/features/auth/guards';
 import { RootLayout } from '@/components/layout/RootLayout';
-import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
+import { ErrorBoundary, RouteError } from '@/components/layout/ErrorBoundary';
 import LandingPage from '@/pages/LandingPage';
 
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -25,6 +25,10 @@ const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
 const AdminEventsPage = lazy(() => import('@/pages/admin/AdminEventsPage'));
 const AdminEventFormPage = lazy(() => import('@/pages/admin/AdminEventFormPage'));
 const ForbiddenPage = lazy(() => import('@/pages/ForbiddenPage'));
+const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'));
+const TermsPage = lazy(() => import('@/pages/TermsPage'));
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
+const SupportPage = lazy(() => import('@/pages/SupportPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 export function createQueryClient() {
@@ -43,20 +47,18 @@ export function createQueryClient() {
 
 const queryClient = createQueryClient();
 
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <MotionConfig reducedMotion="user">
-          <SessionProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route element={<RootLayout />}>
+// A data router, so pages can block navigation (unsaved admin edits).
+const router = createBrowserRouter(
+  createRoutesFromElements(<Route element={<RootLayout />} errorElement={<RouteError />}>
                   <Route index element={<LandingPage />} />
                   <Route path="login" element={<LoginPage />} />
                   <Route path="register" element={<RegisterPage />} />
                   <Route path="forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="reset-password" element={<ResetPasswordPage />} />
+                  <Route path="verify-email" element={<VerifyEmailPage />} />
+                  <Route path="terms" element={<TermsPage />} />
+                  <Route path="privacy" element={<PrivacyPage />} />
+                  <Route path="support" element={<SupportPage />} />
                   <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
                   <Route path="events" element={<RequireAuth><EventsPage /></RequireAuth>} />
                   <Route path="events/:id" element={<RequireAuth><EventDetailPage /></RequireAuth>} />
@@ -72,8 +74,16 @@ export default function App() {
                   <Route path="403" element={<ForbiddenPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
-              </Routes>
-            </BrowserRouter>
+  ),
+);
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <MotionConfig reducedMotion="user">
+          <SessionProvider>
+            <RouterProvider router={router} />
             <Toaster
               position="bottom-right"
               theme="system"

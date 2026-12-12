@@ -46,10 +46,10 @@ export function RootLayout() {
 function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-line">
-      <div className="mx-auto grid max-w-[1400px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1400px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />
-          <p className="mt-4 max-w-sm text-muted">Discover. Book. Experience. Concerts, conferences, sports and theatre across India, with live seat availability.</p>
+          <p className="mt-4 max-w-sm text-muted">Discover. Book. Experience. Concerts, conferences, sports and theatre across India.</p>
         </div>
         <nav aria-label="Footer">
           <h2 className="mb-3 font-sans text-sm font-bold text-fg">Explore</h2>
@@ -60,9 +60,17 @@ function SiteFooter() {
             <li><Link className="hover:text-fg" to="/bookings">My bookings</Link></li>
           </ul>
         </nav>
+        <nav aria-label="Help and policies">
+          <h2 className="mb-3 font-sans text-sm font-bold text-fg">Help</h2>
+          <ul className="grid gap-2 text-muted">
+            <li><Link className="hover:text-fg" to="/support">Support</Link></li>
+            <li><Link className="hover:text-fg" to="/terms">Booking terms</Link></li>
+            <li><Link className="hover:text-fg" to="/privacy">Privacy</Link></li>
+          </ul>
+        </nav>
         <div className="text-sm text-muted">
-          <h2 className="mb-3 font-sans text-sm font-bold text-fg">About this demo</h2>
-          <p>Eventra is an assessment project. No payments are taken; bookings reserve seats only. Event photography from Unsplash.</p>
+          <h2 className="mb-3 font-sans text-sm font-bold text-fg">About payments</h2>
+          <p>No payments are taken: bookings reserve seats only, and Eventra doesn’t process payments yet. Event photography from Unsplash.</p>
         </div>
       </div>
       <div className="border-t border-line py-5 text-center text-sm text-muted">© {new Date().getFullYear()} Eventra</div>

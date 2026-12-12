@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import BookingSuccessPage from '@/pages/BookingSuccessPage';
 import BookingDetailPage from '@/pages/BookingDetailPage';
 import BookingsPage from '@/pages/BookingsPage';
-import { aBooking, fail, mockApi, ok, renderWithProviders, signedIn } from '../utils/render';
+import { aBooking, fail, mockApi, ok, renderWithProviders, signedIn, type Reply } from '../utils/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const success = (reply: () => ReturnType<typeof ok> | 'network') => {
+const success = (reply: () => Reply | 'network') => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     const r = signedIn()(url) ?? (url.endsWith('/bookings/b1') ? reply() : fail(404, 'NOT_FOUND', 'x'));

@@ -30,7 +30,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export async function api<T>(
   path: string,
-  { method = 'GET', body, signal }: { method?: Method; body?: unknown; signal?: AbortSignal } = {},
+  { method = 'GET', body, signal, headers }: { method?: Method; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
 ): Promise<T> {
   let res: Response;
   try {
@@ -43,6 +43,7 @@ export async function api<T>(
         'X-Requested-With': 'eventra',
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
         ...(bearer && { Authorization: `Bearer ${bearer}` }),
+        ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

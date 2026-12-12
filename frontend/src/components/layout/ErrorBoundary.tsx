@@ -19,3 +19,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     );
   }
 }
+
+/** Shown by the router when a page throws while rendering. Offers a way out that doesn't depend on the broken URL. */
+export function RouteError() {
+  return (
+    <div className="mx-auto grid min-h-[70vh] max-w-xl place-items-center px-6 text-center">
+      <div>
+        <h1 className="text-6xl uppercase">This page tripped</h1>
+        <p className="mt-4 text-muted">Something in this page or its link stopped it from loading. Reloading or starting from the events list usually fixes it.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button onClick={() => location.reload()}>Reload page</Button>
+          {/* a full navigation, so a bad query string is dropped */}
+          <Button variant="secondary" onClick={() => location.assign('/events')}>Go to events</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

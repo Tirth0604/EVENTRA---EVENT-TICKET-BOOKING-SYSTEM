@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
@@ -11,7 +11,7 @@ import { ConfirmDialog, Modal } from '@/components/ui/dialog';
 import { SelectField, TextField } from '@/components/ui/field';
 import { EmptyState, Skeleton, StatusTag } from '@/components/ui/misc';
 import { useDebounced } from '@/hooks/useDebounced';
-import { CATEGORIES, CATEGORY_LABEL, formatDate, formatINR, formatTime, plural } from '@/lib/format';
+import { CATEGORIES, CATEGORY_LABEL, formatDate, formatINR, formatTime, place, plural } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import type { AdminEventItem } from '@/types/api';
 
@@ -20,8 +20,11 @@ const MAX_SEATS = 1_000_000;
 
 export default function AdminEventsPage() {
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(params.get('q') ?? '');
-  const q = useDebounced(search, 350);
+  // The search lives in the URL (survives reload, back and sharing); the box just edits it.
+  const q = params.get('q') ?? '';
+  const [search, setSearch] = useState(q);
+  const debounced = useDebounced(search, 350);
+  useEffect(() => setSearch(q), [q]);
   const status = params.get('status') ?? 'all';
   const category = params.get('category') ?? '';
   const sortBy = (params.get('sortBy') ?? 'startsAt') as SortField;
@@ -39,6 +42,11 @@ export default function AdminEventsPage() {
     if (!('page' in patch)) n.delete('page');
     setParams(n, { replace: true });
   };
+
+  useEffect(() => {
+    if (debounced.trim() !== q) set({ q: debounced.trim() || null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
 
   const query = useQuery({
     queryKey: ['admin', 'events', { q, status, category, sortBy, sortOrder, page }],
@@ -73,7 +81,7 @@ export default function AdminEventsPage() {
           <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input
             value={search}
-            onChange={(e) => { setSearch(e.target.value); if (page !== 1) set({ page: null }); }}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, venue or code"
             className="h-12 w-full rounded-xl bg-raised pl-11 pr-4 ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-brand"
           />
@@ -121,7 +129,7 @@ export default function AdminEventsPage() {
                     <motion.tr key={e.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: i * 0.02 }} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
                       <td className="max-w-[280px] px-4 py-3">
                         <div className="truncate font-semibold">{e.name}</div>
-                        <div className="truncate text-sm text-muted">{e.eventCode} · {e.venue}</div>
+                        <div className="truncate text-sm text-muted">{e.eventCode} · {place(e)}</div>
                       </td>
                       <td className="px-4 py-3 text-muted">{CATEGORY_LABEL[e.category]}</td>
                       <td className="whitespace-nowrap px-4 py-3">{formatDate(e.startsAt)}<div className="text-sm text-muted">{formatTime(e.startsAt)}</div></td>

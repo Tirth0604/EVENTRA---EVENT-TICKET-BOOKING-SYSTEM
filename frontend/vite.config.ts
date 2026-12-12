@@ -29,6 +29,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
     css: false,
-    coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}'], reporter: ['text', 'json-summary', 'html'] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      reporter: ['text', 'json-summary', 'html'],
+      // Ratchet: just under what the suite reaches today (52% statements); raise as coverage grows.
+      thresholds: { statements: 50, branches: 50, functions: 40, lines: 50 },
+    },
   },
 });

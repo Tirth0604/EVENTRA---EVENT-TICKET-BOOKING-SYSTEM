@@ -1,5 +1,5 @@
 import { api, qs } from './client';
-import type { AdminEventItem, AdminStats, Booking, Category, EventItem, Page, User } from '@/types/api';
+import type { AdminEventItem, AdminStats, AuditEntry, Booking, Category, EventItem, Page, User } from '@/types/api';
 
 export interface EventFilters {
   q?: string;
@@ -21,6 +21,7 @@ export interface EventPayload {
   eventCode: string;
   name: string;
   venue: string;
+  city: string;
   category: Category;
   startsAt: string;
   ticketPrice: number;
@@ -36,6 +37,9 @@ export const authApi = {
   register: (body: { name: string; email: string; password: string }) =>
     api<{ user: User }>('/auth/register', { method: 'POST', body }),
   logout: () => api<null>('/auth/logout', { method: 'POST' }),
+  verifyEmail: (token: string) => api<null>('/auth/verify-email', { method: 'POST', body: { token } }),
+  resendVerification: () => api<null>('/auth/resend-verification', { method: 'POST' }),
+  linkGoogle: (credential: string) => api<{ user: User }>('/auth/google/link', { method: 'POST', body: { credential } }),
   google: (credential: string) =>
     api<{ user: User; token: string; expiresAt: string }>('/auth/google', { method: 'POST', body: { credential } }),
   forgotPassword: (email: string) => api<null>('/auth/forgot-password', { method: 'POST', body: { email } }),
@@ -55,8 +59,13 @@ export const eventsApi = {
   remove: (id: string) => api<null>(`/events/${id}`, { method: 'DELETE' }),
   addSeats: (id: string, seats: number) =>
     api<{ event: EventItem }>(`/events/${id}/add-seats`, { method: 'POST', body: { seats } }),
-  book: (id: string, tickets: number) =>
-    api<{ booking: Booking }>(`/events/${id}/book`, { method: 'POST', body: { tickets } }),
+  /** The key makes retries safe; the expected price makes the server refuse if it changed since review. */
+  book: (id: string, tickets: number, o: { idempotencyKey: string; expectedUnitPrice: number }) =>
+    api<{ booking: Booking }>(`/events/${id}/book`, {
+      method: 'POST',
+      body: { tickets, expectedUnitPrice: o.expectedUnitPrice },
+      headers: { 'Idempotency-Key': o.idempotencyKey },
+    }),
 };
 
 export const bookingsApi = {
@@ -70,4 +79,5 @@ export const adminApi = {
   stats: (signal?: AbortSignal) => api<AdminStats>('/admin/stats', { signal }),
   events: (p: { q?: string; status?: string; category?: string; sortBy?: string; sortOrder?: string; page?: number; limit?: number }, signal?: AbortSignal) =>
     api<Page<AdminEventItem>>(`/admin/events${qs(p)}`, { signal }),
+  audit: (id: string, signal?: AbortSignal) => api<{ entries: AuditEntry[] }>(`/admin/events/${id}/audit`, { signal }),
 };

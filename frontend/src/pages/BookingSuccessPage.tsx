@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
-import { CalendarPlus, Printer } from 'lucide-react';
+import { CalendarPlus, Printer, XCircle } from 'lucide-react';
 import { bookingsApi } from '@/api/endpoints';
 import { TicketStub } from '@/components/bookings/TicketStub';
 import { Button } from '@/components/ui/button';
-import { EmptyState, Skeleton } from '@/components/ui/misc';
-import { downloadIcs } from '@/lib/calendar';
+import { Skeleton } from '@/components/ui/misc';
+import { LoadError } from '@/components/ui/LoadError';
+import { ASSUMED_HOURS, downloadIcs } from '@/lib/calendar';
 import { plural } from '@/lib/format';
 
 const BURST = Array.from({ length: 14 }, (_, i) => {
@@ -23,11 +24,30 @@ export default function BookingSuccessPage() {
   if (q.isError) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20">
-        <EmptyState title="Booking not found" body="We couldn’t find this booking on your account." action={<Button asChild><Link to="/bookings">Go to my bookings</Link></Button>} />
+        <LoadError error={q.error} thing="booking" notFoundBody="We couldn’t find this booking on your account." back={{ to: '/bookings', label: 'Go to my bookings' }} onRetry={() => q.refetch()} retrying={q.isFetching} />
       </div>
     );
   }
   const b = q.data.booking;
+
+  // This URL can be revisited later: show the booking as it is now, not as it was.
+  if (b.status === 'CANCELLED') {
+    return (
+      <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8">
+        <div className="flex flex-col items-center text-center">
+          <XCircle className="size-16 text-bad" aria-hidden />
+          <h1 className="mt-6 text-[clamp(3rem,8vw,5.5rem)] uppercase">Booking cancelled</h1>
+          <p className="mt-3 text-lg text-muted">These seats were released. You won’t be admitted with this reference.</p>
+        </div>
+        <div className="mt-12"><TicketStub booking={b} large linkTitle={false} /></div>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg"><Link to="/bookings">View my bookings</Link></Button>
+          <Button asChild size="lg" variant="outline"><Link to="/events">Browse events</Link></Button>
+        </div>
+      </div>
+    );
+  }
+  const upcoming = !b.event.hasStarted;
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8 print:py-0">
@@ -70,9 +90,14 @@ export default function BookingSuccessPage() {
         <Button asChild size="lg" variant="outline"><Link to="/events">Continue exploring</Link></Button>
       </div>
       <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
-        <Button variant="ghost" size="sm" onClick={() => downloadIcs(b)}><CalendarPlus /> Add to calendar</Button>
-        <Button variant="ghost" size="sm" onClick={() => window.print()}><Printer /> Print receipt</Button>
+        {upcoming && <Button variant="ghost" size="sm" onClick={() => downloadIcs(b)}><CalendarPlus /> Add to calendar</Button>}
+        <Button variant="ghost" size="sm" onClick={() => window.print()}><Printer /> Print booking</Button>
       </div>
+      {upcoming && (
+        <p className="mt-3 text-center text-sm text-muted print:hidden">
+          The calendar entry uses the organiser’s start time and an assumed {ASSUMED_HOURS}-hour duration, as events don’t list an end time yet.
+        </p>
+      )}
     </div>
   );
 }

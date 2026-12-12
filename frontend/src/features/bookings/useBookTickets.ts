@@ -8,15 +8,21 @@ function invalidateInventory(qc: ReturnType<typeof useQueryClient>, eventId?: st
   void qc.invalidateQueries({ queryKey: ['admin'] });
 }
 
-/** Not retried automatically: a booking is not idempotent. */
+/** A fresh key per reviewed booking: a retry of the same attempt reuses it, so it can never book twice. */
+export const newIdempotencyKey = () => crypto.randomUUID();
+
+/** Never retried automatically; the user retries with the same key after an unclear failure. */
 export function useBookTickets(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (tickets: number) => eventsApi.book(eventId, tickets),
+    mutationFn: (v: { tickets: number; idempotencyKey: string; expectedUnitPrice: number }) =>
+      eventsApi.book(eventId, v.tickets, { idempotencyKey: v.idempotencyKey, expectedUnitPrice: v.expectedUnitPrice }),
     onSuccess: ({ booking }) => {
       qc.setQueryData(['booking', booking.id], { booking });
       invalidateInventory(qc, eventId);
     },
+    // A conflict means our view of the event is stale: refetch it.
+    onError: () => void qc.invalidateQueries({ queryKey: ['event', eventId] }),
   });
 }
 

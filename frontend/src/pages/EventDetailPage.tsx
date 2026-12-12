@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { ArrowLeft, CalendarDays, Clock, Hash, MapPin, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, Hash, MapPin } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { eventsApi } from '@/api/endpoints';
 import { Poster } from '@/components/events/Poster';
@@ -10,12 +10,11 @@ import { availabilityLine, bookingBlockReason } from '@/components/events/EventC
 import { QuantitySelector } from '@/components/bookings/QuantitySelector';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
-import { EmptyState, Skeleton, StatusTag } from '@/components/ui/misc';
-import { useBookTickets } from '@/features/bookings/useBookTickets';
-import { CATEGORY_LABEL, formatDate, formatINR, formatTime, plural } from '@/lib/format';
+import { Skeleton, StatusTag } from '@/components/ui/misc';
+import { LoadError } from '@/components/ui/LoadError';
+import { newIdempotencyKey, useBookTickets } from '@/features/bookings/useBookTickets';
+import { CATEGORY_LABEL, formatDate, formatINR, formatTime, place, plural } from '@/lib/format';
 import type { EventItem } from '@/types/api';
-
-export const MAX_PER_BOOKING = 20;
 
 export default function EventDetailPage() {
   const { id = '' } = useParams();
@@ -23,34 +22,47 @@ export default function EventDetailPage() {
   const query = useQuery({
     queryKey: ['event', id],
     queryFn: ({ signal }) => eventsApi.get(id, signal),
-    refetchInterval: 30_000, // keep the seat count fresh while someone is deciding
+    refetchInterval: 30_000, // keep the seat count reasonably fresh while someone is deciding
+    refetchOnWindowFocus: 'always',
   });
 
   if (query.isPending) return <DetailSkeleton />;
   if (query.isError) {
-    const notFound = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className="mx-auto max-w-3xl px-5 py-20">
-        <EmptyState
-          icon={<TriangleAlert />}
-          title={notFound ? 'Event not found' : 'Couldn’t load this event'}
-          body={notFound ? 'This event may have been removed by the organiser.' : (query.error as Error).message}
-          action={notFound ? <Button asChild><Link to="/events">Browse events</Link></Button> : <Button onClick={() => query.refetch()}>Try again</Button>}
-        />
+        <LoadError error={query.error} thing="event" notFoundBody="This event may have been removed by the organiser." back={{ to: '/events', label: 'Browse events' }} onRetry={() => query.refetch()} retrying={query.isFetching} />
       </div>
     );
   }
 
-  return <EventDetail event={query.data.event} openBooking={params.get('book') === '1'} setOpenBooking={(o) => setParams(o ? { book: '1' } : {}, { replace: true })} />;
+  return <EventDetail event={query.data.event} checkedAt={query.dataUpdatedAt} openBooking={params.get('book') === '1'} setOpenBooking={(o) => setParams(o ? { book: '1' } : {}, { replace: true })} />;
 }
 
-function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem; openBooking: boolean; setOpenBooking: (o: boolean) => void }) {
+function EventDetail({ event, checkedAt, openBooking, setOpenBooking }: { event: EventItem; checkedAt: number; openBooking: boolean; setOpenBooking: (o: boolean) => void }) {
   const navigate = useNavigate();
-  const maxQty = Math.max(1, Math.min(event.seatsAvailable, MAX_PER_BOOKING));
+  // The only limit is the seats left; the server enforces it again atomically.
+  const maxQty = Math.max(1, event.seatsAvailable);
   const [qty, setQty] = useState(1);
   const [conflict, setConflict] = useState<string | null>(null);
+  // What the customer reviewed: the price they agreed to and one key for this attempt (retries reuse it).
+  const [attempt, setAttempt] = useState(() => ({ key: newIdempotencyKey(), price: event.ticketPrice, repriced: false }));
   const book = useBookTickets(event.id);
+
+  // Re-render at the start time so booking closes even if no refresh happens in between.
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const ms = new Date(event.startsAt).getTime() - Date.now();
+    if (ms <= 0 || ms > 2 ** 31 - 1) return;
+    const t = setTimeout(tick, ms + 50);
+    return () => clearTimeout(t);
+  }, [event.startsAt]);
   const blocked = bookingBlockReason(event);
+
+  const openReview = () => {
+    setAttempt({ key: newIdempotencyKey(), price: event.ticketPrice, repriced: false });
+    setConflict(null);
+    setOpenBooking(true);
+  };
 
   // Inventory can change while the page is open: keep the selection valid.
   useEffect(() => {
@@ -58,19 +70,33 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
   }, [maxQty, qty]);
 
   const total = event.ticketPrice * qty;
+  const reviewedTotal = attempt.price * qty;
 
   async function confirm() {
     setConflict(null);
     try {
-      const { booking } = await book.mutateAsync(qty);
+      const { booking } = await book.mutateAsync({ tickets: qty, idempotencyKey: attempt.key, expectedUnitPrice: attempt.price });
       navigate(`/booking/success/${booking.id}`, { replace: true });
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'INSUFFICIENT_SEATS') {
-        const left = (e.details as { seatsAvailable?: number } | undefined)?.seatsAvailable ?? 0;
+      const err = e instanceof ApiError ? e : null;
+      if (!err || err.isNetwork || err.status >= 500) {
+        // Unknown outcome: keep the same key so a retry can't create a second booking.
+        setConflict('We couldn’t confirm whether your booking went through. It’s safe to try again: you won’t be booked twice.');
+        return;
+      }
+      const details = err.details as { seatsAvailable?: number; unitPrice?: number } | undefined;
+      // The server refused definitively, so nothing was booked: the next attempt is a new one.
+      if (err.code === 'PRICE_CHANGED' && typeof details?.unitPrice === 'number') {
+        setAttempt({ key: newIdempotencyKey(), price: details.unitPrice, repriced: true });
+        setConflict(`The ticket price changed to ${formatINR(details.unitPrice)} while you were reviewing. Check the new total before you confirm.`);
+      } else if (err.code === 'INSUFFICIENT_SEATS') {
+        const left = details?.seatsAvailable ?? 0;
+        setAttempt((a) => ({ ...a, key: newIdempotencyKey() }));
         setConflict(left === 0 ? 'Those seats just went. This event is now sold out.' : `Seats just changed: only ${plural(left, 'ticket')} left. Adjust your quantity and try again.`);
         if (left > 0) setQty((q) => Math.min(q, left));
       } else {
-        setConflict(e instanceof ApiError ? e.message : 'Booking failed. Please try again.');
+        setAttempt((a) => ({ ...a, key: newIdempotencyKey() }));
+        setConflict(err.message);
       }
     }
   }
@@ -86,6 +112,9 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
         <span className="text-sm text-muted">{availabilityLine(event)}</span>
       </div>
       <SeatMeter event={event} />
+      <p className="mt-2 text-xs text-muted">
+        Seat count refreshed {formatTime(new Date(checkedAt).toISOString())}. It can change before you confirm.
+      </p>
       {blocked ? (
         <div className="mt-6">
           <Button size="lg" className="w-full" disabled aria-describedby="block-reason">Book tickets</Button>
@@ -93,13 +122,13 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
         </div>
       ) : (
         <>
-          <div className="mt-6"><QuantitySelector value={qty} max={maxQty} onChange={setQty} /></div>
+          <div className="mt-6"><QuantitySelector label="Tickets" value={qty} max={maxQty} onChange={setQty} /></div>
           <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5">
             <span className="font-semibold">Total</span>
             <span className="font-display text-4xl font-black text-brand" aria-live="polite">{formatINR(total)}</span>
           </div>
           <p className="mt-1 text-right text-sm text-muted">{qty} × {formatINR(event.ticketPrice)}, no booking fees</p>
-          <Button size="lg" className="mt-5 w-full" onClick={() => setOpenBooking(true)}>Review booking</Button>
+          <Button size="lg" className="mt-5 w-full" onClick={openReview}>Review booking</Button>
         </>
       )}
     </div>
@@ -134,7 +163,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
           <dl className="grid gap-5 sm:grid-cols-2">
             <Fact icon={<CalendarDays />} label="Date">{formatDate(event.startsAt, { weekday: 'long', month: 'long' })}</Fact>
             <Fact icon={<Clock />} label="Starts">{formatTime(event.startsAt)} IST</Fact>
-            <Fact icon={<MapPin />} label="Venue">{event.venue}</Fact>
+            <Fact icon={<MapPin />} label="Venue">{place(event)}</Fact>
             <Fact icon={<Hash />} label="Event code">{event.eventCode}</Fact>
           </dl>
           <section className="mt-12" aria-labelledby="about-h">
@@ -155,7 +184,7 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
               <div className="font-display text-2xl font-black leading-none">{formatINR(total)}</div>
               <div className="text-sm text-muted">{plural(qty, 'ticket')}</div>
             </div>
-            <Button size="lg" onClick={() => setOpenBooking(true)}>Review booking</Button>
+            <Button size="lg" onClick={openReview}>Review booking</Button>
           </div>
         </div>
       )}
@@ -170,27 +199,27 @@ function EventDetail({ event, openBooking, setOpenBooking }: { event: EventItem;
         <div className="notch-b rounded-t-2xl bg-raised p-5">
           <p className="font-display text-3xl font-black uppercase leading-none">{event.name}</p>
           <p className="mt-2 text-sm text-muted">{formatDate(event.startsAt, { weekday: 'short' })}, {formatTime(event.startsAt)} IST</p>
-          <p className="text-sm text-muted">{event.venue}</p>
+          <p className="text-sm text-muted">{place(event)}</p>
         </div>
         <div className="notch-t relative rounded-b-2xl bg-raised p-5">
           <div className="perforation absolute inset-x-4 top-0" aria-hidden />
           <QuantitySelector value={qty} max={maxQty} onChange={(n) => { setQty(n); setConflict(null); }} disabled={book.isPending} />
           <dl className="mt-5 grid gap-2 text-[15px]">
-            <div className="flex justify-between"><dt className="text-muted">Unit price</dt><dd>{formatINR(event.ticketPrice)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Unit price</dt><dd>{formatINR(attempt.price)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Quantity</dt><dd>{qty}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Available now</dt><dd>{plural(event.seatsAvailable, 'seat')}</dd></div>
             <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
               <dt className="font-semibold">Total</dt>
-              <dd className="font-display text-4xl font-black text-brand">{formatINR(total)}</dd>
+              <dd className="font-display text-4xl font-black text-brand">{formatINR(reviewedTotal)}</dd>
             </div>
           </dl>
         </div>
         {conflict && (
           <p role="alert" className="mt-4 rounded-xl bg-sun-fg/10 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun-fg/40">{conflict}</p>
         )}
-        <p className="mt-4 text-sm text-muted">No payment is taken in this demo. The total is confirmed by the server when you book.</p>
+        <p className="mt-4 text-sm text-muted">No payment is taken: Eventra doesn’t process payments yet. If the price changes before you confirm, we’ll ask you again.</p>
         <Button size="lg" className="mt-5 w-full" onClick={confirm} loading={book.isPending} disabled={event.seatsAvailable === 0}>
-          {book.isPending ? 'Booking your seats' : `Confirm ${plural(qty, 'ticket')}`}
+          {book.isPending ? 'Booking your seats' : attempt.repriced ? `Confirm ${plural(qty, 'ticket')} at ${formatINR(attempt.price)}` : `Confirm ${plural(qty, 'ticket')}`}
         </Button>
       </Modal>
     </article>

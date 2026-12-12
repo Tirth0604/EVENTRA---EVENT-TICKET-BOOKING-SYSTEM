@@ -3,14 +3,15 @@ import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { MapPin } from 'lucide-react';
 import type { EventItem } from '@/types/api';
-import { CATEGORY_LABEL, dateParts, formatINR, plural } from '@/lib/format';
+import { CATEGORY_LABEL, dateParts, formatDate, formatINR, place, plural } from '@/lib/format';
 import { StatusTag } from '@/components/ui/misc';
 import { Button } from '@/components/ui/button';
 import { Poster } from './Poster';
 
-export function bookingBlockReason(e: Pick<EventItem, 'status'>) {
+/** Why booking is closed, if it is. Checks the clock too, so a page left open past the start stops offering booking. */
+export function bookingBlockReason(e: Pick<EventItem, 'status' | 'startsAt'>, now = Date.now()) {
+  if (e.status === 'ENDED' || new Date(e.startsAt).getTime() <= now) return 'This event has already started';
   if (e.status === 'SOLD_OUT') return 'Sold out — no seats left';
-  if (e.status === 'ENDED') return 'This event has already started';
   return null;
 }
 
@@ -40,7 +41,7 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
       <div className="notch-b relative">
         <Poster
           src={event.imageUrl}
-          alt={`${event.name} at ${event.venue}`}
+          alt={`${event.name} at ${place(event)}`}
           code={event.eventCode}
           category={event.category}
           width={560}
@@ -69,11 +70,14 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
               </Link>
             </h3>
             <p className="mt-2 text-sm text-muted">
-              <time dateTime={event.startsAt}>{d.weekday}, {d.time}</time>
+              <time dateTime={event.startsAt}>
+                {/* The big day/month above is decorative; this carries the full date, year included. */}
+                {d.weekday}, {formatDate(event.startsAt)}, {d.time}
+              </time>
             </p>
             <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
               <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{event.venue}</span>
+              <span className="truncate">{place(event)}</span>
             </p>
           </div>
         </div>

@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import EventsPage from '@/pages/EventsPage';
-import { anEvent, mockApi, ok, renderWithProviders, signedIn } from '../utils/render';
+import { anEvent, mockApi, ok, renderWithProviders, signedIn, type Reply } from '../utils/render';
 
 afterEach(() => vi.unstubAllGlobals());
 const page = (items = [anEvent()]) => ok({ items, pagination: { page: 1, limit: 12, total: items.length, totalPages: 1 } });
 const searchCalls = (api: ReturnType<typeof mockApi>) =>
   api.mock.calls.map(([u]) => String(u)).filter((u) => u.includes('/events/search'));
 
-function setup(route: string, search = () => page()) {
+function setup(route: string, search: () => Reply = () => page()) {
   const api = mockApi(
     (url) =>
       signedIn()(url) ??

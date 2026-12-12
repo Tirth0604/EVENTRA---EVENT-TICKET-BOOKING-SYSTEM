@@ -115,9 +115,9 @@ export default function LandingPage() {
           transition={{ duration: 0.7, ease: EASE.out }}
         >
           {[
-            { icon: Search, ink: 'text-brand', t: 'Find it', b: 'Search by name or venue and filter by date, price and category. Results update as you type.' },
-            { icon: Armchair, ink: 'text-fg', t: 'Pick your seats', b: 'Choose how many tickets you want. You see the live seat count and the exact total before you confirm.' },
-            { icon: Ticket, ink: 'text-fg', t: 'Get your reference', b: 'Your booking is confirmed instantly with a reference to show at the door. It lives in My bookings.' },
+            { icon: Search, ink: 'text-brand', t: 'Find it', b: 'Search by name, venue or city and filter by date, price and category. Results update as you type.' },
+            { icon: Armchair, ink: 'text-fg', t: 'Choose ticket quantity', b: 'Pick how many tickets you want. You see the seats left and the exact total before you confirm.' },
+            { icon: Ticket, ink: 'text-fg', t: 'Get your reference', b: 'Once you confirm, you get a booking reference to show at the door. It stays in My bookings.' },
           ].map((s, i) => (
             <li key={s.t} className="relative p-8">
               {i > 0 && (
@@ -141,8 +141,8 @@ export default function LandingPage() {
           <h2 id="why-h" className="text-[clamp(2.5rem,5vw,4rem)] uppercase">Booking without the fine print</h2>
           <dl className="grid gap-8 sm:grid-cols-3 lg:gap-6">
             {[
-              { icon: Armchair, bg: 'bg-fg text-canvas', t: 'Live seat counts', b: 'The number you see is the number left. Two people can never be sold the same last seat.' },
-              { icon: BadgeIndianRupee, bg: 'bg-fg text-canvas', t: 'The price is the price', b: 'No booking fees or surprise charges. The total you preview is the total you book.' },
+              { icon: Armchair, bg: 'bg-fg text-canvas', t: 'No double-selling', b: 'Seats are checked again the moment you confirm, so two people can never be sold the same last seat.' },
+              { icon: BadgeIndianRupee, bg: 'bg-fg text-canvas', t: 'The price is the price', b: 'No booking fees. If the price changes while you’re reviewing, we show the new total and ask you again.' },
               { icon: CalendarX2, bg: 'bg-fg text-canvas', t: 'Change of plans?', b: 'Cancel any booking before the event starts and your seats go straight back on sale.' },
             ].map((f) => (
               <div key={f.t}>

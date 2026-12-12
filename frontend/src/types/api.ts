@@ -11,6 +11,9 @@ export interface User {
   email: string;
   role: Role;
   createdAt: string;
+  emailVerified: boolean;
+  hasPassword: boolean;
+  googleLinked: boolean;
 }
 
 export interface EventItem {
@@ -19,6 +22,7 @@ export interface EventItem {
   name: string;
   description: string | null;
   venue: string;
+  city: string;
   category: Category;
   startsAt: string;
   /** paise */
@@ -52,6 +56,7 @@ export interface Booking {
     eventCode: string;
     name: string;
     venue: string;
+    city: string;
     category: Category;
     startsAt: string;
     imageUrl: string | null;
@@ -87,4 +92,12 @@ export interface AdminStats {
   confirmedBookingValue: number;
   ticketsByCategory: { category: Category; tickets: number }[];
   bookingsByDay: { day: string; tickets: number; bookings: number }[];
+}
+
+export interface AuditEntry {
+  id: string;
+  action: 'EVENT_CREATED' | 'EVENT_UPDATED' | 'EVENT_DELETED' | 'SEATS_ADDED' | string;
+  changes: Record<string, { from: unknown; to: unknown } | unknown> | null;
+  createdAt: string;
+  actor: { name: string } | null;
 }

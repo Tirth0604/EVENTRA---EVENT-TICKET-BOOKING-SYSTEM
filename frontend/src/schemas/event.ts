@@ -7,6 +7,7 @@ export const eventFormSchema = (mode: 'create' | 'edit') =>
       eventCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{2,19}$/, 'Use 3–20 letters, numbers or dashes.'),
       name: z.string().trim().min(3, 'Name must be at least 3 characters.').max(120),
       venue: z.string().trim().min(2, 'Enter a venue.').max(160),
+      city: z.string().trim().min(2, 'Enter a city.').max(60),
       category: z.enum(CATEGORIES as [string, ...string[]], { error: 'Choose a category.' }),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date.'),
       time: z.string().regex(/^\d{2}:\d{2}$/, 'Choose a start time.'),

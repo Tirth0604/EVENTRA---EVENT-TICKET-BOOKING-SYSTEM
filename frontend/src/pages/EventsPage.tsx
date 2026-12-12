@@ -27,6 +27,14 @@ const SORTS = {
 type SortKey = keyof typeof SORTS;
 const PAGE_SIZE = 12;
 
+/** A real calendar date in YYYY-MM-DD (rejects 2027-02-30, which Date would roll over). */
+export function isCalendarDate(v: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+const isPrice = (v: string) => /^\d+(\.\d{1,2})?$/.test(v);
+
 function greeting() {
   const h = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -44,10 +52,20 @@ export default function EventsPage() {
   const category = ((CATEGORIES as string[]).includes(rawCategory) ? rawCategory : '') as Category | '';
   const city = params.get('city') ?? '';
   const onlyAvailable = params.get('available') === 'true';
-  const startDate = params.get('startDate') ?? '';
-  const endDate = params.get('endDate') ?? '';
-  const minPrice = params.get('minPrice') ?? '';
-  const maxPrice = params.get('maxPrice') ?? '';
+  // Links can be hand-edited or stale: ignore values we can't use, and say which.
+  const ignored: string[] = [];
+  const checked = (key: string, label: string, ok: (v: string) => boolean) => {
+    const v = params.get(key) ?? '';
+    if (v && !ok(v)) {
+      ignored.push(label);
+      return '';
+    }
+    return v;
+  };
+  const startDate = checked('startDate', 'start date', isCalendarDate);
+  const endDate = checked('endDate', 'end date', isCalendarDate);
+  const minPrice = checked('minPrice', 'minimum price', isPrice);
+  const maxPrice = checked('maxPrice', 'maximum price', isPrice);
   const rawSort = params.get('sort') ?? '';
   const sort: SortKey = rawSort in SORTS ? (rawSort as SortKey) : 'startsAt:asc';
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
@@ -123,7 +141,7 @@ export default function EventsPage() {
 
   const data = query.data;
   const total = data?.pagination.total ?? 0;
-  const noFilters = active.length === 0;
+  const noFilters = active.length === 0 && ignored.length === 0;
 
   const filterControls = (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.2fr)]">
@@ -162,13 +180,13 @@ export default function EventsPage() {
       {/* Search + filter trigger */}
       <div className="flex gap-3">
         <label className="relative flex-1">
-          <span className="sr-only">Search events by name or venue</span>
+          <span className="sr-only">Search events by name, venue or city</span>
           <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by event or venue"
+            placeholder="Search by event, venue or city"
             className="h-14 w-full rounded-full bg-surface pl-14 pr-5 text-base text-fg ring-1 ring-inset ring-line placeholder:text-muted/80 focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </label>
@@ -242,6 +260,13 @@ export default function EventsPage() {
           </button>
         )}
       </div>
+
+      {ignored.length > 0 && (
+        <p role="status" aria-label="Ignored filters" className="mt-3 rounded-xl bg-sun-fg/10 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun-fg/40">
+          This link had an invalid {ignored.join(' and ')}, so {ignored.length === 1 ? 'it was' : 'they were'} ignored.{' '}
+          <button type="button" onClick={clearAll} className="underline underline-offset-4">Clear filters</button>
+        </p>
+      )}
 
       {localErrors.length > 0 && (
         <ul role="alert" className="mt-3 grid gap-1 text-sm font-semibold text-bad">
