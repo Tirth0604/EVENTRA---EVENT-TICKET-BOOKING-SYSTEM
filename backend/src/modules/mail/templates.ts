@@ -147,3 +147,96 @@ export function passwordChangedEmail(to: Recipient, appUrl: string): MailMessage
     ),
   };
 }
+
+// ---------- bookings ----------
+
+type BookingMailFacts = {
+  id: string;
+  bookingReference: string;
+  tickets: number;
+  totalPrice: number;
+  event: { name: string; venue: string; city: string; startsAt: Date };
+};
+
+const rupees = (paise: number) =>
+  `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const istDateTime = (d: Date) =>
+  d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'full', timeStyle: 'short' }) +
+  ' IST';
+const NO_PAYMENT = 'No payment has been taken: Eventra does not process payments yet.';
+const CANCEL_TERMS =
+  'You can cancel from My bookings any time before the event starts; your seats are released straight away.';
+
+export function bookingConfirmedEmail(
+  to: Recipient,
+  b: BookingMailFacts,
+  appUrl: string,
+): MailMessage {
+  const where = `${b.event.venue}, ${b.event.city}`;
+  const qty = `${b.tickets} ticket${b.tickets === 1 ? '' : 's'}`;
+  const link = `${appUrl}/bookings/${b.id}`;
+  return {
+    to: to.email,
+    subject: `Booking confirmed: ${b.event.name} (${b.bookingReference})`,
+    text:
+      `Hi ${to.name},\n\nYour booking is confirmed.\n\n` +
+      `Event: ${b.event.name}\nWhen: ${istDateTime(b.event.startsAt)}\nWhere: ${where}\n` +
+      `Tickets: ${qty}\nTotal: ${rupees(b.totalPrice)}\nReference: ${b.bookingReference}\n\n` +
+      `${CANCEL_TERMS}\n${NO_PAYMENT}\n\nView your booking: ${link}\n`,
+    html: layout(
+      'Booking confirmed',
+      [
+        `Hi ${esc(to.name)}, your booking for <strong>${esc(b.event.name)}</strong> is confirmed.`,
+        `<strong>When:</strong> ${esc(istDateTime(b.event.startsAt))}<br><strong>Where:</strong> ${esc(where)}<br>` +
+          `<strong>Tickets:</strong> ${qty}<br><strong>Total:</strong> ${rupees(b.totalPrice)}<br><strong>Reference:</strong> ${esc(b.bookingReference)}`,
+        esc(CANCEL_TERMS),
+        esc(NO_PAYMENT),
+      ],
+      { label: 'View booking', url: link },
+    ),
+  };
+}
+
+export function bookingCancelledEmail(
+  to: Recipient,
+  b: BookingMailFacts,
+  appUrl: string,
+): MailMessage {
+  return {
+    to: to.email,
+    subject: `Booking cancelled: ${b.event.name} (${b.bookingReference})`,
+    text:
+      `Hi ${to.name},\n\nYour booking ${b.bookingReference} for ${b.event.name} (${istDateTime(b.event.startsAt)}) has been cancelled ` +
+      `and its ${b.tickets} seat${b.tickets === 1 ? '' : 's'} released.\n${NO_PAYMENT}\n\nFind another event: ${appUrl}/events\n`,
+    html: layout(
+      'Booking cancelled',
+      [
+        `Hi ${esc(to.name)}, your booking <strong>${esc(b.bookingReference)}</strong> for ${esc(b.event.name)} has been cancelled and its seats released.`,
+        esc(NO_PAYMENT),
+      ],
+      { label: 'Find another event', url: `${appUrl}/events` },
+    ),
+  };
+}
+
+export function eventChangedEmail(to: Recipient, b: BookingMailFacts, appUrl: string): MailMessage {
+  const where = `${b.event.venue}, ${b.event.city}`;
+  const link = `${appUrl}/bookings/${b.id}`;
+  return {
+    to: to.email,
+    subject: `Event details changed: ${b.event.name}`,
+    text:
+      `Hi ${to.name},\n\nThe organiser changed the date, time or venue of ${b.event.name}. Your booking ${b.bookingReference} still stands.\n\n` +
+      `New time: ${istDateTime(b.event.startsAt)}\nVenue: ${where}\n\n` +
+      `If the new details don't work for you, ${CANCEL_TERMS.charAt(0).toLowerCase()}${CANCEL_TERMS.slice(1)}\n\nView your booking: ${link}\n`,
+    html: layout(
+      'Event details changed',
+      [
+        `Hi ${esc(to.name)}, the organiser changed the date, time or venue of <strong>${esc(b.event.name)}</strong>. Your booking ${esc(b.bookingReference)} still stands.`,
+        `<strong>New time:</strong> ${esc(istDateTime(b.event.startsAt))}<br><strong>Venue:</strong> ${esc(where)}`,
+        esc(`If the new details don't work for you: ${CANCEL_TERMS}`),
+      ],
+      { label: 'View booking', url: link },
+    ),
+  };
+}

@@ -43,7 +43,7 @@ describe('location and availability filters', () => {
     });
   });
 
-  it('filters by the event's city field (not by parsing the venue), case-insensitively', async () => {
+  it("filters by the event's city field (not by parsing the venue), case-insensitively", async () => {
     const res = await get('/api/events/search?city=MUMBAI');
     expect(res.status).toBe(200);
     expect(names(res)).toEqual(['Mumbai Gig', 'Mumbai Sold Out']);
@@ -66,7 +66,12 @@ describe('GET /api/events/cities', () => {
     await createEvent({ venue: 'B, somewhere', city: 'Mumbai', startsAt: inFuture(DAY) });
     await createEvent({ venue: 'C', city: 'Pune', startsAt: inFuture(DAY) });
     await createEvent({ venue: 'D', city: 'Goa', startsAt: new Date(Date.now() - HOUR) }); // past
-    await createEvent({ venue: 'E', city: 'Delhi', startsAt: inFuture(DAY), deletedAt: new Date() }); // deleted
+    await createEvent({
+      venue: 'E',
+      city: 'Delhi',
+      startsAt: inFuture(DAY),
+      deletedAt: new Date(),
+    }); // deleted
 
     const res = await get('/api/events/cities');
     expect(res.status).toBe(200);

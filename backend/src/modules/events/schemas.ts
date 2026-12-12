@@ -17,7 +17,6 @@ export const CATEGORIES = [
 export const LIMITS = {
   maxSeatsPerEvent: 1_000_000,
   maxTicketPrice: 10_000_000, // paise = ₹1,00,000
-  maxTicketsPerBooking: 20,
 } as const;
 
 const int = (label: string) =>
@@ -53,6 +52,16 @@ export const eventFields = {
     .trim()
     .min(2, 'Venue is required.')
     .max(160),
+  city: z
+    .string({ error: (i) => (i.input === undefined ? 'City is required.' : undefined) })
+    .transform((s) =>
+      s
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase()
+        .replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()),
+    )
+    .pipe(z.string().min(2, 'City is required.').max(60)),
   category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }),
   startsAt: z
     .string({ error: (i) => (i.input === undefined ? 'Date and time are required.' : undefined) })
@@ -82,29 +91,31 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
 // ---------- search / listing ----------
 
 const IST_OFFSET = '+05:30';
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 
 /**
  * Date filters accept either a date-only value (YYYY-MM-DD, interpreted as a whole day in
  * Asia/Kolkata, inclusive) or a full ISO 8601 timestamp with offset (exact instant, inclusive).
  */
+// z.iso.* check real calendar dates (no 2027-02-30, leap years honoured); Date.parse would roll them over.
+const dateOnly = z.iso.date();
+const timestamp = z.iso.datetime({ offset: true });
+
 function dateParam(edge: 'start' | 'end') {
   return z.preprocess(
     blankToUndefined,
     z
       .string()
       .refine(
-        (s) => DATE_ONLY.test(s) || (!Number.isNaN(Date.parse(s)) && /T/.test(s)),
-        'Use YYYY-MM-DD or an ISO 8601 timestamp.',
+        (s) => dateOnly.safeParse(s).success || timestamp.safeParse(s).success,
+        'Use a real calendar date (YYYY-MM-DD) or an ISO 8601 timestamp with a timezone.',
       )
       .transform((s) => {
-        if (!DATE_ONLY.test(s)) return { value: new Date(s), exclusive: false };
+        if (!dateOnly.safeParse(s).success) return { value: new Date(s), exclusive: false };
         const dayStart = new Date(`${s}T00:00:00${IST_OFFSET}`);
         if (edge === 'start') return { value: dayStart, exclusive: false };
         return { value: new Date(dayStart.getTime() + 24 * 60 * 60 * 1000), exclusive: true };
       })
-      .refine((d) => !Number.isNaN(d.value.getTime()), 'Invalid date.')
       .optional(),
   );
 }
@@ -126,7 +137,7 @@ export const searchEventsSchema = z
     q: text,
     name: text,
     venue: text,
-    /** City = the part of the venue after its last comma ("NSCI Dome, Mumbai" -> "Mumbai"). */
+    /** Matches the event's city field, case-insensitively. */
     city: z.preprocess(blankToUndefined, z.string().trim().min(1).max(60).optional()),
     /** true = hide sold-out events. */
     available: z.preprocess(
@@ -177,6 +188,7 @@ export const updateEventSchema = z
       eventCode: eventFields.eventCode.optional(),
       name: eventFields.name.optional(),
       venue: eventFields.venue.optional(),
+      city: eventFields.city.optional(),
       category: eventFields.category.optional(),
       startsAt: eventFields.startsAt.optional(),
       ticketPrice: eventFields.ticketPrice.optional(),

@@ -61,7 +61,7 @@ export function createAdminService(db: Db, clock: Clock) {
         confirmedBookings: confirmed._count,
         confirmedTickets: confirmed._sum.tickets ?? 0,
         cancelledBookings,
-        confirmedBookingValue: confirmed._sum.totalPrice ?? 0,
+        confirmedBookingValue: Number(confirmed._sum.totalPrice ?? 0),
         ticketsByCategory: byCategory.map((r) => ({
           category: r.category,
           tickets: Number(r.tickets),

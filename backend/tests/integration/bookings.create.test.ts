@@ -43,7 +43,7 @@ describe('POST /api/events/:id/book', () => {
     expect(stored).toMatchObject({
       userId,
       tickets: 3,
-      totalPrice: 150000,
+      totalPrice: 150000n, // stored as BIGINT
       unitTicketPrice: 50000,
       status: 'CONFIRMED',
     });
@@ -149,7 +149,7 @@ describe('POST /api/events/:id/book', () => {
     await book(event.id, { tickets: 2 }).expect(201);
     await testDb.event.update({ where: { id: event.id }, data: { ticketPrice: 99900 } });
     const stored = await testDb.booking.findFirstOrThrow();
-    expect(stored).toMatchObject({ unitTicketPrice: 40000, totalPrice: 80000 });
+    expect(stored).toMatchObject({ unitTicketPrice: 40000, totalPrice: 80000n });
   });
 
   it('requires authentication', async () => {

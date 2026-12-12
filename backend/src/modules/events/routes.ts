@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { requireRole } from '../../middleware/auth.js';
+import { currentUser, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { created, ok } from '../../utils/http.js';
 import type { EventService } from './service.js';
@@ -33,19 +33,23 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
   });
 
   router.post('/', ...admin, validate('body', createEventSchema), async (_req, res) => {
-    created(res, { event: await events.create(res.locals.body) }, 'Event created successfully');
+    created(
+      res,
+      { event: await events.create(res.locals.body, currentUser(res).id) },
+      'Event created successfully',
+    );
   });
 
   router.put('/:id', ...admin, validate('body', updateEventSchema), async (req, res) => {
     ok(
       res,
-      { event: await events.update(id(req.params.id), res.locals.body) },
+      { event: await events.update(id(req.params.id), res.locals.body, currentUser(res).id) },
       'Event updated successfully',
     );
   });
 
   router.delete('/:id', ...admin, async (req, res) => {
-    await events.remove(id(req.params.id));
+    await events.remove(id(req.params.id), currentUser(res).id);
     ok(res, null, 'Event deleted successfully');
   });
 
@@ -54,7 +58,11 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler) 
     ...admin,
     validate('body', addSeatsSchema, 'INVALID_SEAT_QUANTITY'),
     async (req, res) => {
-      const event = await events.addSeats(id(req.params.id), res.locals.body.seats);
+      const event = await events.addSeats(
+        id(req.params.id),
+        res.locals.body.seats,
+        currentUser(res).id,
+      );
       ok(res, { event }, `${res.locals.body.seats} seats added`);
     },
   );

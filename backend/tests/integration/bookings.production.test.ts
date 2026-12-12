@@ -16,11 +16,14 @@ beforeEach(async () => {
 });
 
 const book = (eventId: string, body: object, opts: { key?: string; u?: U } = {}) => {
-  const req = request(app).post(`/api/events/${eventId}/book`).set(bearer((opts.u ?? user).token));
+  const req = request(app)
+    .post(`/api/events/${eventId}/book`)
+    .set(bearer((opts.u ?? user).token));
   if (opts.key) req.set('Idempotency-Key', opts.key);
   return req.send(body);
 };
-const seatsOf = async (id: string) => (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
+const seatsOf = async (id: string) =>
+  (await testDb.event.findUniqueOrThrow({ where: { id } })).seatsAvailable;
 
 describe('ticket quantity: limited only by available inventory', () => {
   it('books 21 tickets when 30 seats are available', async () => {
@@ -62,7 +65,9 @@ describe('Idempotency-Key', () => {
 
   it('simultaneous duplicate submissions (double click) create exactly one booking', async () => {
     const event = await createEvent({ totalSeats: 10 });
-    const results = await Promise.all(Array.from({ length: 5 }, () => book(event.id, { tickets: 1 }, { key: 'double-click-01' })));
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => book(event.id, { tickets: 1 }, { key: 'double-click-01' })),
+    );
     expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);
     expect(new Set(results.map((r) => r.body.data.booking.id)).size).toBe(1);
     expect(await seatsOf(event.id)).toBe(9);
@@ -119,7 +124,12 @@ describe('price confirmation', () => {
 
 describe('booking emails', () => {
   it('sends a confirmation with the event, reference, tickets, total and cancellation terms', async () => {
-    const event = await createEvent({ name: 'Monsoon Jazz', venue: 'Blue Frog', city: 'Mumbai', ticketPrice: 49900 });
+    const event = await createEvent({
+      name: 'Monsoon Jazz',
+      venue: 'Blue Frog',
+      city: 'Mumbai',
+      ticketPrice: 49900,
+    });
     const res = await book(event.id, { tickets: 2 });
     await flush();
     const mail = outbox.find((m) => m.to === 'priya@example.com')!;
@@ -136,8 +146,13 @@ describe('booking emails', () => {
   it('sends a cancellation confirmation', async () => {
     const event = await createEvent({ name: 'Cancel Me' });
     const booking = (await book(event.id, { tickets: 1 })).body.data.booking;
-    await request(app).post(`/api/bookings/${booking.id}/cancel`).set(bearer(user.token)).expect(200);
+    await request(app)
+      .post(`/api/bookings/${booking.id}/cancel`)
+      .set(bearer(user.token))
+      .expect(200);
     await flush();
-    expect(outbox.some((m) => /cancelled/i.test(m.subject) && m.text.includes(booking.bookingReference))).toBe(true);
+    expect(
+      outbox.some((m) => /cancelled/i.test(m.subject) && m.text.includes(booking.bookingReference)),
+    ).toBe(true);
   });
 });

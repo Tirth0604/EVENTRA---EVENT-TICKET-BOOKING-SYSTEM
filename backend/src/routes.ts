@@ -36,21 +36,20 @@ export function buildRoutes({ db, env, clock, verifyGoogleToken }: RouteDeps) {
       ]);
       ok(res, { status: 'ready', database: 'up', email: { pending, failed } });
     } catch {
-      res
-        .status(503)
-        .json({
-          success: false,
-          error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' },
-        });
+      res.status(503).json({
+        success: false,
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'Database unavailable.' },
+      });
     }
   });
 
   router.use('/auth', authRoutes(createAuthService(db, env, verifyGoogleToken), env, requireAuth));
-  const bookings = createBookingService(db, clock);
+  const bookings = createBookingService(db, clock, env.APP_URL);
   router.use('/events', eventBookingRoutes(bookings, requireAuth));
-  router.use('/events', eventRoutes(createEventService(db, clock), requireAuth));
+  const events = createEventService(db, clock, env.APP_URL);
+  router.use('/events', eventRoutes(events, requireAuth));
   router.use('/bookings', bookingRoutes(bookings, requireAuth));
-  router.use('/admin', adminRoutes(createAdminService(db, clock), requireAuth));
+  router.use('/admin', adminRoutes(createAdminService(db, clock), events, requireAuth));
 
   return router;
 }

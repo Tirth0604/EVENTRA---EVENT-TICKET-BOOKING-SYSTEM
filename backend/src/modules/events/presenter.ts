@@ -21,6 +21,7 @@ export function presentEvent(e: Event, now: Date) {
     name: e.name,
     description: e.description,
     venue: e.venue,
+    city: e.city,
     category: e.category,
     startsAt: e.startsAt.toISOString(),
     ticketPrice: e.ticketPrice,

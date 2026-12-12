@@ -20,10 +20,16 @@ const as = (u: U) => ({ get: (url: string) => request(app).get(url).set(bearer(u
 
 describe('structured city', () => {
   it('requires a city when creating an event and normalises its spelling', async () => {
-    const missing = await request(app).post('/api/events').set(bearer(admin.token)).send({ ...eventInput(), city: undefined });
+    const missing = await request(app)
+      .post('/api/events')
+      .set(bearer(admin.token))
+      .send({ ...eventInput(), city: undefined });
     expect(missing.status).toBe(400);
 
-    const res = await request(app).post('/api/events').set(bearer(admin.token)).send(eventInput({ venue: 'CIDCO Hall', city: '  navi   MUMBAI ' }));
+    const res = await request(app)
+      .post('/api/events')
+      .set(bearer(admin.token))
+      .send(eventInput({ venue: 'CIDCO Hall', city: '  navi   MUMBAI ' }));
     expect(res.status).toBe(201);
     expect(res.body.data.event.city).toBe('Navi Mumbai');
   });
@@ -36,7 +42,10 @@ describe('structured city', () => {
 
   it('admins can change the city', async () => {
     const event = await createEvent({ city: 'Pune' });
-    const res = await request(app).put(`/api/events/${event.id}`).set(bearer(admin.token)).send({ city: 'goa' });
+    const res = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(bearer(admin.token))
+      .send({ city: 'goa' });
     expect(res.body.data.event.city).toBe('Goa');
   });
 });
@@ -65,13 +74,27 @@ describe('event change notifications', () => {
     const event = await createEvent({ name: 'Moved Show', startsAt: inFuture(5 * DAY) });
     const keeper = await createUser({ email: 'keeper@example.com' });
     const leaver = await createUser({ email: 'leaver@example.com' });
-    await request(app).post(`/api/events/${event.id}/book`).set(bearer(keeper.token)).send({ tickets: 1 }).expect(201);
-    const b = await request(app).post(`/api/events/${event.id}/book`).set(bearer(leaver.token)).send({ tickets: 1 });
-    await request(app).post(`/api/bookings/${b.body.data.booking.id}/cancel`).set(bearer(leaver.token)).expect(200);
+    await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set(bearer(keeper.token))
+      .send({ tickets: 1 })
+      .expect(201);
+    const b = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set(bearer(leaver.token))
+      .send({ tickets: 1 });
+    await request(app)
+      .post(`/api/bookings/${b.body.data.booking.id}/cancel`)
+      .set(bearer(leaver.token))
+      .expect(200);
     await flush();
     outbox.splice(0);
 
-    await request(app).put(`/api/events/${event.id}`).set(bearer(admin.token)).send({ startsAt: inFuture(9 * DAY).toISOString() }).expect(200);
+    await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(bearer(admin.token))
+      .send({ startsAt: inFuture(9 * DAY).toISOString() })
+      .expect(200);
     await flush();
     expect(outbox.map((m) => m.to)).toEqual(['keeper@example.com']);
     expect(outbox[0]!.subject).toMatch(/changed/i);
@@ -80,10 +103,18 @@ describe('event change notifications', () => {
 
   it('does not email anyone for changes that do not affect attendance', async () => {
     const event = await createEvent();
-    await request(app).post(`/api/events/${event.id}/book`).set(bearer(user.token)).send({ tickets: 1 }).expect(201);
+    await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set(bearer(user.token))
+      .send({ tickets: 1 })
+      .expect(201);
     await flush();
     outbox.splice(0);
-    await request(app).put(`/api/events/${event.id}`).set(bearer(admin.token)).send({ description: 'Now with more details.' }).expect(200);
+    await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(bearer(admin.token))
+      .send({ description: 'Now with more details.' })
+      .expect(200);
     await flush();
     expect(outbox).toHaveLength(0);
   });
@@ -91,16 +122,36 @@ describe('event change notifications', () => {
 
 describe('admin audit trail', () => {
   it('records who created, edited, added seats to and deleted an event, with the changes', async () => {
-    const created = await request(app).post('/api/events').set(bearer(admin.token)).send(eventInput({ name: 'Audited', ticketPrice: 50000 }));
+    const created = await request(app)
+      .post('/api/events')
+      .set(bearer(admin.token))
+      .send(eventInput({ name: 'Audited', ticketPrice: 50000 }));
     const id = created.body.data.event.id as string;
-    await request(app).put(`/api/events/${id}`).set(bearer(admin.token)).send({ ticketPrice: 60000 }).expect(200);
-    await request(app).post(`/api/events/${id}/add-seats`).set(bearer(admin.token)).send({ seats: 5 }).expect(200);
+    await request(app)
+      .put(`/api/events/${id}`)
+      .set(bearer(admin.token))
+      .send({ ticketPrice: 60000 })
+      .expect(200);
+    await request(app)
+      .post(`/api/events/${id}/add-seats`)
+      .set(bearer(admin.token))
+      .send({ seats: 5 })
+      .expect(200);
     await request(app).delete(`/api/events/${id}`).set(bearer(admin.token)).expect(200);
 
     const res = await as(admin).get(`/api/admin/events/${id}/audit`);
     expect(res.status).toBe(200);
-    const entries = res.body.data.entries as { action: string; actor: { email: string }; changes: Record<string, unknown> }[];
-    expect(entries.map((e) => e.action)).toEqual(['EVENT_DELETED', 'SEATS_ADDED', 'EVENT_UPDATED', 'EVENT_CREATED']);
+    const entries = res.body.data.entries as {
+      action: string;
+      actor: { email: string };
+      changes: Record<string, unknown>;
+    }[];
+    expect(entries.map((e) => e.action)).toEqual([
+      'EVENT_DELETED',
+      'SEATS_ADDED',
+      'EVENT_UPDATED',
+      'EVENT_CREATED',
+    ]);
     expect(entries.every((e) => e.actor.email === admin.user.email)).toBe(true);
     expect(entries[2]!.changes).toEqual({ ticketPrice: { from: 50000, to: 60000 } });
     expect(entries[1]!.changes).toMatchObject({ seats: 5, totalSeats: { from: 100, to: 105 } });
@@ -113,7 +164,11 @@ describe('admin audit trail', () => {
 
   it('a failed edit leaves no audit entry', async () => {
     const event = await createEvent();
-    await request(app).put(`/api/events/${event.id}`).set(bearer(admin.token)).send({ startsAt: 'yesterday' }).expect(400);
+    await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(bearer(admin.token))
+      .send({ startsAt: 'yesterday' })
+      .expect(400);
     expect(await testDb.auditLog.count()).toBe(0);
   });
 });

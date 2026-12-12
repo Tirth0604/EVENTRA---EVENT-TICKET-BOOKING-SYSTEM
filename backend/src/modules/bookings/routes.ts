@@ -3,7 +3,8 @@ import { currentUser } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { created, ok } from '../../utils/http.js';
 import type { BookingService } from './service.js';
-import { bookTicketsSchema, myBookingsSchema } from './schemas.js';
+import { AppError } from '../../errors/AppError.js';
+import { bookTicketsSchema, idempotencyKeySchema, myBookingsSchema } from './schemas.js';
 
 /** Mounted under /api/events so the public path is POST /api/events/:id/book. */
 export function eventBookingRoutes(bookings: BookingService, authenticate: RequestHandler) {
@@ -13,11 +14,20 @@ export function eventBookingRoutes(bookings: BookingService, authenticate: Reque
     authenticate,
     validate('body', bookTicketsSchema, 'INVALID_TICKET_QUANTITY'),
     async (req, res) => {
-      const booking = await bookings.book(
+      const key = idempotencyKeySchema.safeParse(req.get('idempotency-key'));
+      if (!key.success) {
+        const message = key.error.issues[0]!.message;
+        throw AppError.badRequest('VALIDATION_ERROR', message, [
+          { field: 'Idempotency-Key', message },
+        ]);
+      }
+      const { booking, replayed } = await bookings.book(
         currentUser(res).id,
         req.params.id as string,
         res.locals.body.tickets,
+        { idempotencyKey: key.data, expectedUnitPrice: res.locals.body.expectedUnitPrice },
       );
+      if (replayed) res.setHeader('Idempotent-Replayed', 'true');
       created(res, { booking }, 'Booking confirmed successfully');
     },
   );

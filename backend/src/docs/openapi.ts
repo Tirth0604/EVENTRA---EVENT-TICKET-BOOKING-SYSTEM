@@ -33,7 +33,8 @@ const eventExample = {
   eventCode: 'NEON-NIGHTS',
   name: 'Neon Nights Music Festival',
   description: 'Two stages, fourteen artists…',
-  venue: 'Mahalaxmi Racecourse, Mumbai',
+  venue: 'Mahalaxmi Racecourse',
+  city: 'Mumbai',
   category: 'FESTIVAL',
   startsAt: '2026-12-21T10:30:00.000Z',
   ticketPrice: 349900,
@@ -59,7 +60,8 @@ const bookingExample = {
     id: '6d1f…',
     eventCode: 'NEON-NIGHTS',
     name: 'Neon Nights Music Festival',
-    venue: 'Mahalaxmi Racecourse, Mumbai',
+    venue: 'Mahalaxmi Racecourse',
+    city: 'Mumbai',
     category: 'FESTIVAL',
     startsAt: '2026-12-21T10:30:00.000Z',
     imageUrl: null,
@@ -71,7 +73,16 @@ const bookingExample = {
 const pagination = { page: 1, limit: 12, total: 1, totalPages: 1 };
 const eventBody = {
   type: 'object',
-  required: ['eventCode', 'name', 'venue', 'category', 'startsAt', 'ticketPrice', 'totalSeats'],
+  required: [
+    'eventCode',
+    'name',
+    'venue',
+    'city',
+    'category',
+    'startsAt',
+    'ticketPrice',
+    'totalSeats',
+  ],
   properties: {
     eventCode: {
       type: 'string',
@@ -79,7 +90,12 @@ const eventBody = {
       description: 'Trimmed and upper-cased; 3–20 of A–Z, 0–9, dash; unique.',
     },
     name: { type: 'string', example: 'Neon Nights Music Festival' },
-    venue: { type: 'string', example: 'Mahalaxmi Racecourse, Mumbai' },
+    venue: { type: 'string', example: 'Mahalaxmi Racecourse' },
+    city: {
+      type: 'string',
+      example: 'Mumbai',
+      description: 'Normalised to title case ("navi mumbai" -> "Navi Mumbai").',
+    },
     category: {
       type: 'string',
       enum: [
@@ -191,8 +207,72 @@ export const openApiDocument = {
     '/auth/logout': {
       post: {
         tags: ['Auth'],
-        summary: 'Clear the session cookie',
+        summary:
+          'Revoke this session on the server (the bearer token stops working) and clear the cookie',
         responses: { 200: ok('Logged out', null) },
+      },
+    },
+    '/auth/verify-email': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Confirm an email address with the single-use token from the emailed link (24 h)',
+        requestBody: { content: { 'application/json': { example: { token: '…' } } } },
+        responses: {
+          200: ok('Email address confirmed', null),
+          400: err(
+            'INVALID_VERIFICATION_TOKEN',
+            'This confirmation link is invalid or has expired.',
+          ),
+        },
+      },
+    },
+    '/auth/resend-verification': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Email a new confirmation link to the signed-in user, if still unverified',
+        security,
+        responses: {
+          200: ok('If your address still needs confirming, a new link is on its way.', null),
+          401: E[401],
+        },
+      },
+    },
+    '/auth/google/link': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Connect a Google account to the signed-in user',
+        security,
+        requestBody: { content: { 'application/json': { example: { credential: 'eyJ…' } } } },
+        responses: {
+          200: ok('Google sign-in connected', { user: { googleLinked: true } }),
+          401: E[401],
+          409: err(
+            'GOOGLE_ACCOUNT_IN_USE',
+            'That Google account is already connected to another Eventra account.',
+          ),
+        },
+      },
+    },
+    '/admin/events/{id}/audit': {
+      get: {
+        tags: ['Admin'],
+        summary:
+          'Audit trail for an event (ADMIN): who created, edited, added seats to or deleted it',
+        security,
+        parameters: [idParam],
+        responses: {
+          200: ok('OK', {
+            entries: [
+              {
+                action: 'EVENT_UPDATED',
+                changes: { ticketPrice: { from: 50000, to: 60000 } },
+                actor: { email: 'admin@eventra.dev' },
+              },
+            ],
+          }),
+          401: E[401],
+          403: E[403],
+        },
       },
     },
     '/auth/google': {
@@ -215,6 +295,10 @@ export const openApiDocument = {
           200: ok('Signed in with Google', { user: { id: 'uuid', role: 'USER' }, token: 'eyJ…' }),
           401: E[401],
           403: E[403],
+          409: err(
+            'GOOGLE_LINK_REQUIRED',
+            'An account already uses this email. Log in with your password, then connect Google from your account page.',
+          ),
           503: err('SERVICE_UNAVAILABLE', 'Google sign-in is not configured.'),
         },
       },
@@ -237,7 +321,7 @@ export const openApiDocument = {
         },
         responses: {
           200: ok(
-            "If an account exists for that email, we've sent a link to reset the password.",
+            'If an account exists for that email, a reset link is on its way. It can take a few minutes to arrive.',
             null,
           ),
           400: E[400],
@@ -357,7 +441,7 @@ export const openApiDocument = {
           {
             name: 'city',
             in: 'query',
-            description: 'City: the part of the venue after its last comma',
+            description: "Matches the event's city field, case-insensitively",
             schema: { type: 'string', example: 'Mumbai' },
           },
           {
@@ -432,20 +516,33 @@ export const openApiDocument = {
     '/events/{id}/book': {
       post: {
         tags: ['Bookings'],
-        summary: 'Book tickets (atomic; price from the database)',
+        summary:
+          'Book tickets (atomic; price from the database; quantity limited only by available seats)',
+        description:
+          'Send an Idempotency-Key header (8-100 of A-Z a-z 0-9 _ -) to make retries safe: repeating a request with the same key ' +
+          'returns the original booking with `Idempotent-Replayed: true`. Optional `expectedUnitPrice` (paise) is the price the ' +
+          'customer reviewed; if the price has changed the booking is refused with PRICE_CHANGED and the new price.',
         security,
-        parameters: [idParam],
+        parameters: [
+          idParam,
+          {
+            name: 'Idempotency-Key',
+            in: 'header',
+            required: false,
+            schema: { type: 'string', example: '3f9c2a8e-retry-safe' },
+          },
+        ],
         requestBody: {
           required: true,
-          content: { 'application/json': { example: { tickets: 2 } } },
+          content: { 'application/json': { example: { tickets: 2, expectedUnitPrice: 349900 } } },
         },
         responses: {
           201: ok('Booking confirmed successfully', { booking: bookingExample }),
-          400: err('INVALID_TICKET_QUANTITY', 'Tickets must be a whole number between 1 and 20.'),
+          400: err('INVALID_TICKET_QUANTITY', 'Tickets must be a whole number of at least 1.'),
           401: E[401],
           404: E[404],
           409: err(
-            'INSUFFICIENT_SEATS | EVENT_ALREADY_STARTED',
+            'INSUFFICIENT_SEATS | EVENT_ALREADY_STARTED | PRICE_CHANGED | IDEMPOTENCY_KEY_REUSED',
             'Only 3 tickets are currently available.',
           ),
         },

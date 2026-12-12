@@ -76,7 +76,7 @@ describe('PUT /api/events/:id', () => {
     await put(e.id, { ticketPrice: 99900 }).expect(200);
     expect(await testDb.booking.findFirstOrThrow()).toMatchObject({
       unitTicketPrice: 50000,
-      totalPrice: 100000,
+      totalPrice: 100000n,
     });
   });
 

@@ -10,7 +10,7 @@ export function presentBooking(b: Booking & { event: Event }, now: Date) {
     bookingReference: b.bookingReference,
     tickets: b.tickets,
     unitTicketPrice: b.unitTicketPrice,
-    totalPrice: b.totalPrice,
+    totalPrice: Number(b.totalPrice), // BIGINT; at most 1e13, well within a safe JS integer
     status: b.status,
     bookedAt: b.bookedAt.toISOString(),
     cancelledAt: b.cancelledAt?.toISOString() ?? null,
@@ -20,6 +20,7 @@ export function presentBooking(b: Booking & { event: Event }, now: Date) {
       eventCode: b.event.eventCode,
       name: b.event.name,
       venue: b.event.venue,
+      city: b.event.city,
       category: b.event.category,
       startsAt: b.event.startsAt.toISOString(),
       imageUrl: b.event.imageUrl,

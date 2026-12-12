@@ -1,9 +1,11 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type Event } from '@prisma/client';
 import type { Db } from '../../database/prisma.js';
 import { AppError } from '../../errors/AppError.js';
 import type { Clock } from '../../utils/clock.js';
 import { isUuid } from '../../utils/ids.js';
 import { paginate } from '../../utils/pagination.js';
+import { enqueueEmail } from '../mail/outbox.js';
+import { eventChangedEmail } from '../mail/templates.js';
 import { presentEvent } from './presenter.js';
 import {
   LIMITS,
@@ -11,6 +13,8 @@ import {
   type SearchEventsInput,
   type UpdateEventInput,
 } from './schemas.js';
+
+type Tx = Prisma.TransactionClient;
 
 export function isUniqueViolation(e: unknown) {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -29,7 +33,7 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
     and.push({
       startsAt: f.endDate.exclusive ? { lt: f.endDate.value } : { lte: f.endDate.value },
     });
-  if (f.city) and.push({ venue: { endsWith: `, ${f.city}`, mode: 'insensitive' } });
+  if (f.city) and.push({ city: { equals: f.city, mode: 'insensitive' } });
   if (f.available) and.push({ seatsAvailable: { gt: 0 } });
 
   return {
@@ -37,7 +41,7 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
     AND: and,
     ...(f.name && { name: ci(f.name) }),
     ...(f.venue && { venue: ci(f.venue) }),
-    ...(f.q && { OR: [{ name: ci(f.q) }, { venue: ci(f.q) }] }),
+    ...(f.q && { OR: [{ name: ci(f.q) }, { venue: ci(f.q) }, { city: ci(f.q) }] }),
     ...(f.category && { category: f.category }),
     ...((f.minPrice !== undefined || f.maxPrice !== undefined) && {
       ticketPrice: { gte: f.minPrice, lte: f.maxPrice },
@@ -45,22 +49,80 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
   };
 }
 
-export function createEventService(db: Db, clock: Clock) {
+/** JSON-safe value for the audit log. */
+const plain = (v: unknown) => (v instanceof Date ? v.toISOString() : (v ?? null));
+
+/** Field-by-field differences between the stored event and an update, for the audit log. */
+function diff(before: Event, input: UpdateEventInput) {
+  const changes: Record<string, { from: unknown; to: unknown }> = {};
+  for (const [key, to] of Object.entries(input)) {
+    const from = before[key as keyof Event];
+    if (JSON.stringify(plain(from)) !== JSON.stringify(plain(to)))
+      changes[key] = { from: plain(from), to: plain(to) };
+  }
+  return changes;
+}
+
+const audit = (
+  tx: Tx,
+  actorId: string,
+  action: string,
+  entityId: string,
+  changes?: Prisma.InputJsonValue,
+) => tx.auditLog.create({ data: { actorId, action, entityType: 'EVENT', entityId, changes } });
+
+export function createEventService(db: Db, clock: Clock, appUrl: string) {
   async function findActive(id: string) {
     if (!isUuid(id)) return null;
     return db.event.findFirst({ where: { id, deletedAt: null } });
   }
 
+  /** Locks the event row so concurrent bookings can't slip between a check and a change. */
+  async function lockActive(tx: Tx, id: string) {
+    const [row] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM events WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
+    if (!row) throw eventNotFound();
+    return tx.event.findUniqueOrThrow({ where: { id } });
+  }
+
+  /**
+   * Tells confirmed ticket holders about a new date, time or venue, in the same transaction.
+   * shortcut: one queued email per booking inside the transaction; fine for thousands of bookings,
+   * move to a background fan-out job if events grow to hundreds of thousands of holders.
+   */
+  async function notifyHolders(tx: Tx, event: Event) {
+    const bookings = await tx.booking.findMany({
+      where: { eventId: event.id, status: 'CONFIRMED' },
+      include: { user: true },
+    });
+    for (const b of bookings) {
+      await enqueueEmail(
+        tx,
+        'event_changed',
+        eventChangedEmail(b.user, { ...b, totalPrice: Number(b.totalPrice), event }, appUrl),
+      );
+    }
+  }
+
   return {
-    async create(input: CreateEventInput) {
+    async create(input: CreateEventInput, actorId: string) {
       if (input.startsAt.getTime() <= clock().getTime()) {
         throw AppError.badRequest('VALIDATION_ERROR', 'Event must start in the future.', [
           { field: 'startsAt', message: 'Event must start in the future.' },
         ]);
       }
       try {
-        const event = await db.event.create({
-          data: { ...input, seatsAvailable: input.totalSeats },
+        const event = await db.$transaction(async (tx) => {
+          const e = await tx.event.create({ data: { ...input, seatsAvailable: input.totalSeats } });
+          await audit(tx, actorId, 'EVENT_CREATED', e.id, {
+            eventCode: e.eventCode,
+            name: e.name,
+            city: e.city,
+            startsAt: e.startsAt.toISOString(),
+            ticketPrice: e.ticketPrice,
+            totalSeats: e.totalSeats,
+          });
+          return e;
         });
         return presentEvent(event, clock());
       } catch (e) {
@@ -71,19 +133,13 @@ export function createEventService(db: Db, clock: Clock) {
 
     /** Cities that have upcoming events, busiest first (for the location filter). */
     async cities() {
-      const rows = await db.event.findMany({
+      const rows = await db.event.groupBy({
+        by: ['city'],
         where: { deletedAt: null, startsAt: { gt: clock() } },
-        select: { venue: true },
+        _count: { _all: true },
       });
-      const counts = new Map<string, number>();
-      for (const { venue } of rows) {
-        const city = venue.split(',').pop()!.trim();
-        if (!city || city === venue.trim()) continue; // no "Place, City" shape
-        const key = city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-      return [...counts]
-        .map(([city, count]) => ({ city, count }))
+      return rows
+        .map((r) => ({ city: r.city, count: r._count._all }))
         .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
     },
 
@@ -110,15 +166,12 @@ export function createEventService(db: Db, clock: Clock) {
       };
     },
 
-    async update(id: string, input: UpdateEventInput) {
+    async update(id: string, input: UpdateEventInput, actorId: string) {
       if (!isUuid(id)) throw eventNotFound();
       const now = clock();
       try {
         const updated = await db.$transaction(async (tx) => {
-          // Lock the event row so a concurrent booking cannot slip in between the check and the update.
-          const locked = await tx.$queryRaw<{ id: string }[]>`
-            SELECT id FROM events WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
-          if (locked.length === 0) throw eventNotFound();
+          const before = await lockActive(tx, id);
           if (input.startsAt && input.startsAt.getTime() <= now.getTime()) {
             const active = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
             if (active > 0) {
@@ -128,7 +181,12 @@ export function createEventService(db: Db, clock: Clock) {
               );
             }
           }
-          return tx.event.update({ where: { id }, data: input });
+          const changes = diff(before, input);
+          const after = await tx.event.update({ where: { id }, data: input });
+          if (Object.keys(changes).length > 0)
+            await audit(tx, actorId, 'EVENT_UPDATED', id, changes as Prisma.InputJsonObject);
+          if (changes.startsAt || changes.venue || changes.city) await notifyHolders(tx, after);
+          return after;
         });
         return presentEvent(updated, now);
       } catch (e) {
@@ -137,13 +195,11 @@ export function createEventService(db: Db, clock: Clock) {
       }
     },
 
-    async remove(id: string) {
+    async remove(id: string, actorId: string) {
       if (!isUuid(id)) throw eventNotFound();
       const now = clock();
       await db.$transaction(async (tx) => {
-        const locked = await tx.$queryRaw<{ id: string }[]>`
-          SELECT id FROM events WHERE id = ${id}::uuid AND deleted_at IS NULL FOR UPDATE`;
-        if (locked.length === 0) throw eventNotFound();
+        await lockActive(tx, id);
         const active = await tx.booking.count({ where: { eventId: id, status: 'CONFIRMED' } });
         if (active > 0) {
           throw AppError.conflict(
@@ -153,29 +209,36 @@ export function createEventService(db: Db, clock: Clock) {
           );
         }
         await tx.event.update({ where: { id }, data: { deletedAt: now } });
+        await audit(tx, actorId, 'EVENT_DELETED', id);
       });
     },
 
     /** Increments total and available seats atomically, capped to prevent integer overflow. */
-    async addSeats(id: string, seats: number) {
+    async addSeats(id: string, seats: number, actorId: string) {
       if (!isUuid(id)) throw eventNotFound();
       const now = clock();
-      const rows = await db.$queryRaw<{ id: string }[]>`
-        UPDATE events
-           SET total_seats = total_seats + ${seats}::int,
-               seats_available = seats_available + ${seats}::int,
-               updated_at = ${now}
-         WHERE id = ${id}::uuid AND deleted_at IS NULL
-           AND total_seats + ${seats}::int <= ${LIMITS.maxSeatsPerEvent}::int
-     RETURNING id`;
-      const event = await findActive(id);
-      if (!event) throw eventNotFound();
-      if (rows.length === 0) {
-        throw AppError.badRequest(
-          'INVALID_SEAT_QUANTITY',
-          `An event can have at most ${LIMITS.maxSeatsPerEvent.toLocaleString('en-IN')} seats (currently ${event.totalSeats.toLocaleString('en-IN')}).`,
-        );
-      }
+      const event = await db.$transaction(async (tx) => {
+        const before = await lockActive(tx, id);
+        if (before.totalSeats + seats > LIMITS.maxSeatsPerEvent) {
+          throw AppError.badRequest(
+            'INVALID_SEAT_QUANTITY',
+            `An event can have at most ${LIMITS.maxSeatsPerEvent.toLocaleString('en-IN')} seats (currently ${before.totalSeats.toLocaleString('en-IN')}).`,
+          );
+        }
+        const after = await tx.event.update({
+          where: { id },
+          data: {
+            totalSeats: { increment: seats },
+            seatsAvailable: { increment: seats },
+            updatedAt: now,
+          },
+        });
+        await audit(tx, actorId, 'SEATS_ADDED', id, {
+          seats,
+          totalSeats: { from: before.totalSeats, to: after.totalSeats },
+        });
+        return after;
+      });
       return presentEvent(event, now);
     },
 
@@ -183,6 +246,23 @@ export function createEventService(db: Db, clock: Clock) {
       const event = await findActive(id);
       if (!event) throw eventNotFound();
       return presentEvent(event, clock());
+    },
+
+    /** Newest first, with the admin who made each change. */
+    async auditTrail(id: string) {
+      if (!isUuid(id)) throw eventNotFound();
+      const rows = await db.auditLog.findMany({
+        where: { entityType: 'EVENT', entityId: id },
+        include: { actor: { select: { id: true, name: true, email: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      return rows.map((r) => ({
+        id: r.id,
+        action: r.action,
+        changes: r.changes,
+        createdAt: r.createdAt.toISOString(),
+        actor: r.actor,
+      }));
     },
   };
 }
