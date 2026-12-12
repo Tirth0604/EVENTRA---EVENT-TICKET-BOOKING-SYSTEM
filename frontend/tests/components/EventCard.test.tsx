@@ -12,11 +12,18 @@ const renderCard = (over = {}) =>
   );
 
 describe('EventCard', () => {
+  it('gives screen readers the full date, including the year', () => {
+    renderCard();
+    const time = document.querySelector('time')!;
+    expect(time).toHaveAttribute('datetime', '2027-01-15T14:30:00.000Z');
+    expect(time).toHaveTextContent(/15 Jan 2027/);
+  });
+
   it('shows name, price, venue and seats left, with a booking link', () => {
     renderCard();
     expect(screen.getByRole('heading', { name: 'Neon Nights' })).toBeInTheDocument();
     expect(screen.getByText('₹1,499')).toBeInTheDocument();
-    expect(screen.getByText('Dome, Mumbai')).toBeInTheDocument();
+    expect(screen.getByText('NSCI Dome, Mumbai')).toBeInTheDocument();
     expect(screen.getByText('40 seats left')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Book tickets for Neon Nights' })).toHaveAttribute('href', '/events/e1?book=1');
   });

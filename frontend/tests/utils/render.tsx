@@ -1,15 +1,20 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Outlet, RouterProvider, createMemoryRouter, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { SessionProvider } from '@/features/auth/session';
-import type { EventItem, User } from '@/types/api';
+import type { Booking, EventItem, User } from '@/types/api';
 
-/** Shows the current path so tests can assert on redirects. */
+/** Shows the current path (and query) so tests can assert on redirects and URL state. */
 export function LocationProbe() {
   const l = useLocation();
-  return <div data-testid="location">{l.pathname}</div>;
+  return (
+    <>
+      <div data-testid="location">{l.pathname}</div>
+      <div data-testid="search">{l.search}</div>
+    </>
+  );
 }
 
 export function renderWithProviders(
@@ -21,20 +26,28 @@ export function renderWithProviders(
   } = {},
 ) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  // A data router, like the app's, so useBlocker and friends work in tests.
+  const router = createMemoryRouter(
+    [
+      {
+        element: (
+          <>
+            <Outlet />
+            <LocationProbe />
+          </>
+        ),
+        children: [{ path, element: ui }, ...extraRoutes],
+      },
+    ],
+    { initialEntries: [route] },
+  );
   return {
     qc,
+    router,
     ...render(
       <QueryClientProvider client={qc}>
         <SessionProvider>
-          <MemoryRouter initialEntries={[route]}>
-            <Routes>
-              <Route path={path} element={ui} />
-              {extraRoutes.map((r) => (
-                <Route key={r.path} path={r.path} element={r.element} />
-              ))}
-            </Routes>
-            <LocationProbe />
-          </MemoryRouter>
+          <RouterProvider router={router} />
         </SessionProvider>
       </QueryClientProvider>,
     ),
@@ -58,11 +71,25 @@ export const ok = (data: unknown, status = 200) => ({ status, body: { success: t
 export const fail = (status: number, code: string, message: string) => ({ status, body: { success: false, error: { code, message } } });
 
 export const aUser = (over: Partial<User> = {}): User => ({
-  id: 'u1', name: 'Aarav Mehta', email: 'aarav@example.test', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z', ...over,
+  id: 'u1', name: 'Aarav Mehta', email: 'aarav@example.test', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z',
+  emailVerified: true, hasPassword: true, googleLinked: false, ...over,
 });
 
 export const anEvent = (over: Partial<EventItem> = {}): EventItem => ({
-  id: 'e1', eventCode: 'NEON-NIGHTS', name: 'Neon Nights', description: null, venue: 'Dome, Mumbai', category: 'CONCERT',
+  id: 'e1', eventCode: 'NEON-NIGHTS', name: 'Neon Nights', description: null, venue: 'NSCI Dome', city: 'Mumbai', category: 'CONCERT',
   startsAt: '2027-01-15T14:30:00.000Z', ticketPrice: 149900, totalSeats: 100, seatsAvailable: 40, imageUrl: null,
   status: 'AVAILABLE', isBookable: true, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...over,
 });
+
+export const aBooking = (over: Partial<Booking> = {}, event: Partial<Booking['event']> = {}): Booking => ({
+  id: 'b1', bookingReference: 'EVN-7KQ2X9', tickets: 2, unitTicketPrice: 149900, totalPrice: 299800, status: 'CONFIRMED',
+  bookedAt: '2026-12-01T10:00:00.000Z', cancelledAt: null, canCancel: true,
+  event: {
+    id: 'e1', eventCode: 'NEON-NIGHTS', name: 'Neon Nights', venue: 'NSCI Dome', city: 'Mumbai', category: 'CONCERT',
+    startsAt: '2027-01-15T14:30:00.000Z', imageUrl: null, seatsAvailable: 40, isDeleted: false, hasStarted: false, ...event,
+  },
+  ...over,
+});
+
+/** Signed-in user for pages behind RequireAuth-like assumptions. */
+export const signedIn = (user = aUser()) => (url: string) => (url.endsWith('/auth/me') ? ok({ user }) : undefined);
