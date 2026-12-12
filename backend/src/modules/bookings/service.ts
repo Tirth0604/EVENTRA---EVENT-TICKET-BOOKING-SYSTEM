@@ -2,11 +2,10 @@ import { Prisma } from '@prisma/client';
 import type { Db } from '../../database/prisma.js';
 import { AppError } from '../../errors/AppError.js';
 import type { Clock } from '../../utils/clock.js';
+import { isUuid } from '../../utils/ids.js';
 import { eventNotFound } from '../events/service.js';
 import { presentBooking } from './presenter.js';
 import { generateBookingReference } from './reference.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isRawUniqueViolation(e: unknown) {
   return (
@@ -51,7 +50,7 @@ export function createBookingService(db: Db, clock: Clock) {
   }
 
   /** Explains why the atomic claim matched no row. */
-  async function explainRejection(eventId: string, tickets: number, now: Date): Promise<never> {
+  async function explainRejection(eventId: string, now: Date): Promise<never> {
     const event = await db.event.findFirst({ where: { id: eventId, deletedAt: null } });
     if (!event) throw eventNotFound();
     if (event.startsAt.getTime() <= now.getTime()) {
@@ -63,15 +62,14 @@ export function createBookingService(db: Db, clock: Clock) {
       n === 0 ? 'This event is sold out.' : `Only ${n} ticket${n === 1 ? ' is' : 's are'} currently available.`,
       { seatsAvailable: n },
     );
-    void tickets;
   }
 
   return {
     async book(userId: string, eventId: string, tickets: number) {
-      if (!UUID.test(eventId)) throw eventNotFound();
+      if (!isUuid(eventId)) throw eventNotFound();
       const now = clock();
       const [row] = await claimSeats(userId, eventId, tickets, now);
-      if (!row) return explainRejection(eventId, tickets, now);
+      if (!row) return explainRejection(eventId, now);
       const booking = await db.booking.findUniqueOrThrow({ where: { id: row.id }, include: { event: true } });
       return presentBooking(booking, now);
     },

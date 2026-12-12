@@ -2,11 +2,10 @@ import { Prisma } from '@prisma/client';
 import type { Db } from '../../database/prisma.js';
 import { AppError } from '../../errors/AppError.js';
 import type { Clock } from '../../utils/clock.js';
+import { isUuid } from '../../utils/ids.js';
 import { paginate } from '../../utils/pagination.js';
 import { presentEvent } from './presenter.js';
 import type { CreateEventInput, SearchEventsInput } from './schemas.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUniqueViolation(e: unknown) {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
@@ -38,7 +37,7 @@ function buildSearchWhere(f: SearchEventsInput, now: Date): Prisma.EventWhereInp
 
 export function createEventService(db: Db, clock: Clock) {
   async function findActive(id: string) {
-    if (!UUID.test(id)) return null;
+    if (!isUuid(id)) return null;
     return db.event.findFirst({ where: { id, deletedAt: null } });
   }
 
