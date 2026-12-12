@@ -57,3 +57,27 @@ describe('production configuration', () => {
     expect(() => loadEnv({ ...prod, ...patch })).toThrow(new RegExp(key));
   });
 });
+
+describe('local preview of a production build', () => {
+  const preview = {
+    ...base,
+    NODE_ENV: 'production',
+    LOCAL_PREVIEW: 'true',
+    APP_URL: 'http://localhost:8080',
+    CORS_ORIGINS: 'http://localhost:8080',
+  };
+
+  it('allows plain http and no SMTP when every address is localhost', () => {
+    expect(loadEnv(preview)).toMatchObject({ NODE_ENV: 'production', LOCAL_PREVIEW: true, COOKIE_SECURE: false });
+  });
+
+  it('is refused when the app is reachable on a real host', () => {
+    expect(() => loadEnv({ ...preview, APP_URL: 'http://tickets.example.com' })).toThrow(/LOCAL_PREVIEW/);
+    expect(() => loadEnv({ ...preview, CORS_ORIGINS: 'http://localhost:8080,http://tickets.example.com' })).toThrow(/LOCAL_PREVIEW/);
+  });
+
+  it('is off unless set, so production checks still apply by default', () => {
+    const { LOCAL_PREVIEW: _ignored, ...rest } = preview;
+    expect(() => loadEnv(rest)).toThrow(/Invalid production configuration/);
+  });
+});

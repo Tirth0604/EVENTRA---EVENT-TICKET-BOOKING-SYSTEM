@@ -26,6 +26,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/server.ts', 'src/docs/**'],
       reporter: ['text', 'json-summary', 'html', 'lcov'],
+      // Ratchet: just under today's numbers (95% statements, 84% branches).
+      thresholds: { statements: 92, branches: 80, functions: 90, lines: 92 },
     },
   },
 });
