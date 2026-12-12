@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Eventra — discover and book concerts, conferences, sports and theatre." />
+    <meta name="theme-color" content="#16123A" />
+    <title>Eventra — Discover. Book. Experience.</title>
+    <script>
+      try {
+        const t = localStorage.getItem('eventra-theme');
+        if (t === 'light') document.documentElement.classList.add('light');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

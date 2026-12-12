@@ -1,0 +1,62 @@
+import { api, qs } from './client';
+import type { AdminEventItem, AdminStats, Booking, Category, EventItem, Page, User } from '@/types/api';
+
+export interface EventFilters {
+  q?: string;
+  category?: Category | '';
+  startDate?: string;
+  endDate?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: 'startsAt' | 'ticketPrice' | 'name' | 'seatsAvailable';
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface EventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: string;
+  ticketPrice: number;
+  totalSeats?: number;
+  description?: string | null;
+  imageUrl?: string | null;
+}
+
+export const authApi = {
+  me: (signal?: AbortSignal) => api<{ user: User }>('/auth/me', { signal }),
+  login: (body: { email: string; password: string }) =>
+    api<{ user: User; token: string; expiresAt: string }>('/auth/login', { method: 'POST', body }),
+  register: (body: { name: string; email: string; password: string }) =>
+    api<{ user: User }>('/auth/register', { method: 'POST', body }),
+  logout: () => api<null>('/auth/logout', { method: 'POST' }),
+};
+
+export const eventsApi = {
+  search: (f: EventFilters, signal?: AbortSignal) =>
+    api<Page<EventItem>>(`/events/search${qs({ ...f })}`, { signal }),
+  get: (id: string, signal?: AbortSignal) => api<{ event: EventItem }>(`/events/${id}`, { signal }),
+  create: (body: EventPayload) => api<{ event: EventItem }>('/events', { method: 'POST', body }),
+  update: (id: string, body: Partial<EventPayload>) => api<{ event: EventItem }>(`/events/${id}`, { method: 'PUT', body }),
+  remove: (id: string) => api<null>(`/events/${id}`, { method: 'DELETE' }),
+  addSeats: (id: string, seats: number) =>
+    api<{ event: EventItem }>(`/events/${id}/add-seats`, { method: 'POST', body: { seats } }),
+  book: (id: string, tickets: number) =>
+    api<{ booking: Booking }>(`/events/${id}/book`, { method: 'POST', body: { tickets } }),
+};
+
+export const bookingsApi = {
+  mine: (p: { scope?: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    api<Page<Booking>>(`/bookings/me${qs(p)}`, { signal }),
+  get: (id: string, signal?: AbortSignal) => api<{ booking: Booking }>(`/bookings/${id}`, { signal }),
+  cancel: (id: string) => api<{ booking: Booking }>(`/bookings/${id}/cancel`, { method: 'POST' }),
+};
+
+export const adminApi = {
+  stats: (signal?: AbortSignal) => api<AdminStats>('/admin/stats', { signal }),
+  events: (p: { q?: string; status?: string; category?: string; sortBy?: string; sortOrder?: string; page?: number; limit?: number }, signal?: AbortSignal) =>
+    api<Page<AdminEventItem>>(`/admin/events${qs(p)}`, { signal }),
+};

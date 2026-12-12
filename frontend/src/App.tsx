@@ -1,0 +1,86 @@
+import { lazy } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
+import { Toaster } from 'sonner';
+import { ApiError } from '@/api/client';
+import { SessionProvider } from '@/features/auth/session';
+import { RequireAdmin, RequireAuth } from '@/features/auth/guards';
+import { RootLayout } from '@/components/layout/RootLayout';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
+import LandingPage from '@/pages/LandingPage';
+
+const LoginPage = lazy(() => import('@/pages/LoginPage'));
+const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
+const EventsPage = lazy(() => import('@/pages/EventsPage'));
+const EventDetailPage = lazy(() => import('@/pages/EventDetailPage'));
+const BookingsPage = lazy(() => import('@/pages/BookingsPage'));
+const BookingDetailPage = lazy(() => import('@/pages/BookingDetailPage'));
+const BookingSuccessPage = lazy(() => import('@/pages/BookingSuccessPage'));
+const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard'));
+const AdminEventsPage = lazy(() => import('@/pages/admin/AdminEventsPage'));
+const AdminEventFormPage = lazy(() => import('@/pages/admin/AdminEventFormPage'));
+const ForbiddenPage = lazy(() => import('@/pages/ForbiddenPage'));
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+
+export function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        refetchOnWindowFocus: true,
+        // Retry transient failures only; never 4xx.
+        retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
+      },
+      mutations: { retry: false }, // bookings are not idempotent
+    },
+  });
+}
+
+const queryClient = createQueryClient();
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <MotionConfig reducedMotion="user">
+          <SessionProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<RootLayout />}>
+                  <Route index element={<LandingPage />} />
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="register" element={<RegisterPage />} />
+                  <Route path="events" element={<RequireAuth><EventsPage /></RequireAuth>} />
+                  <Route path="events/:id" element={<RequireAuth><EventDetailPage /></RequireAuth>} />
+                  <Route path="bookings" element={<RequireAuth><BookingsPage /></RequireAuth>} />
+                  <Route path="bookings/:id" element={<RequireAuth><BookingDetailPage /></RequireAuth>} />
+                  <Route path="booking/success/:id" element={<RequireAuth><BookingSuccessPage /></RequireAuth>} />
+                  <Route path="admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
+                    <Route index element={<AdminDashboard />} />
+                    <Route path="events" element={<AdminEventsPage />} />
+                    <Route path="events/new" element={<AdminEventFormPage />} />
+                    <Route path="events/:id/edit" element={<AdminEventFormPage />} />
+                  </Route>
+                  <Route path="403" element={<ForbiddenPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+            <Toaster
+              position="bottom-right"
+              theme="system"
+              toastOptions={{
+                classNames: {
+                  toast: '!bg-ink !text-paper !ring-1 !ring-line !border-0 !rounded-2xl !font-sans',
+                  description: '!text-muted',
+                },
+              }}
+            />
+          </SessionProvider>
+        </MotionConfig>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
+}

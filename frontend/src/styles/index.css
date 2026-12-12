@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/big-shoulders-display';
+@import '@fontsource-variable/manrope';
+
+@custom-variant dark (&:where(:root:not(.light) *));
+
+/*
+ * Eventra design tokens — "gig poster + ticket stub".
+ * Riso duotone (pink + sunflower) printed on night ink. Light theme = the same poster on paper.
+ */
+:root {
+  --night: #16123a; /* page */
+  --ink: #211c4f; /* raised surfaces, ticket body */
+  --ink-2: #2a2460; /* hover / inputs */
+  --line: #3a3378; /* hairlines, perforation */
+  --paper: #f6f4ff; /* primary text */
+  --muted: #b3aee0; /* secondary text (AA on night/ink) */
+  --pink: #ff4f9a; /* primary action, riso ink 1 */
+  --pink-ink: #1b0a1f; /* text on pink */
+  --sun: #ffc83d; /* availability, highlights, riso ink 2 */
+  --sun-ink: #2a1d00;
+  --ok: #3ddc97;
+  --bad: #ff6b6b;
+  --focus: #ffc83d;
+  color-scheme: dark;
+}
+
+:root.light {
+  --night: #f6f4ff;
+  --ink: #ffffff;
+  --ink-2: #eeebfb;
+  --line: #d9d4f2;
+  --paper: #16123a;
+  --muted: #554f86;
+  --pink: #c8175f;
+  --pink-ink: #ffffff;
+  --sun: #8a5a00;
+  --sun-ink: #ffffff;
+  --ok: #0f7a4f;
+  --bad: #c42b2b;
+  --focus: #c8175f;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-muted: var(--muted);
+  --color-pink: var(--pink);
+  --color-pink-ink: var(--pink-ink);
+  --color-sun: var(--sun);
+  --color-sun-ink: var(--sun-ink);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+
+  --ease-stage: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-night text-paper font-sans;
+    font-feature-settings: 'ss01', 'tnum';
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--pink);
+    color: var(--pink-ink);
+  }
+}
+
+@layer components {
+  /* Riso grain over imagery: keeps photos feeling printed, not stock. */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .perforation {
+    background-image: linear-gradient(to right, var(--line) 50%, transparent 0);
+    background-size: 10px 2px;
+    background-repeat: repeat-x;
+    height: 2px;
+  }
+  .perforation-v {
+    background-image: linear-gradient(to bottom, var(--line) 50%, transparent 0);
+    background-size: 2px 10px;
+    background-repeat: repeat-y;
+    width: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.97); }
+}
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* Ticket stub: half-circle notches cut where two parts of a ticket meet (the tear line). */
+@utility notch-b {
+  mask:
+      radial-gradient(circle var(--notch, 12px) at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch, 12px) at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+@utility notch-t {
+  mask:
+      radial-gradient(circle var(--notch, 12px) at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch, 12px) at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+@utility notch-r {
+  mask:
+      radial-gradient(circle var(--notch, 12px) at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch, 12px) at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+
+@utility notch-l {
+  mask:
+      radial-gradient(circle var(--notch, 12px) at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch, 12px) at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+
+/* Horizontal chip rails: scrollable by touch/trackpad without a visible bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
