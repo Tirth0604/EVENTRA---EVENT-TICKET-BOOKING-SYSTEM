@@ -14,6 +14,7 @@ export const testEnv: Env = {
   CORS_ORIGINS: 'http://localhost:5173',
   AUTH_RATE_LIMIT_MAX: 10_000,
   COOKIE_SECURE: false,
+  LOCAL_PREVIEW: false,
   APP_URL: 'http://localhost:5173',
   SMTP_PORT: 465,
   MAIL_FROM: 'Eventra <no-reply@eventra.test>',

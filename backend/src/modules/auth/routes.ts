@@ -5,6 +5,7 @@ import {
   type RequestHandler,
   type Response,
 } from 'express';
+import type { Store } from 'express-rate-limit';
 import type { Env } from '../../config/env.js';
 import { SESSION_COOKIE, currentUser, sessionIdOf } from '../../middleware/auth.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
@@ -30,9 +31,14 @@ const meta = (req: Request): ClientMeta => ({
   ip: req.ip,
 });
 
-export function authRoutes(auth: AuthService, env: Env, authenticate: RequestHandler) {
+export function authRoutes(
+  auth: AuthService,
+  env: Env,
+  authenticate: RequestHandler,
+  limiterStore?: Store,
+) {
   const router = Router();
-  const limiter = createRateLimiter(env.AUTH_RATE_LIMIT_MAX);
+  const limiter = createRateLimiter(env.AUTH_RATE_LIMIT_MAX, limiterStore);
 
   router.post('/register', limiter, validate('body', registerSchema), async (_req, res) => {
     const user = await auth.register(res.locals.body);

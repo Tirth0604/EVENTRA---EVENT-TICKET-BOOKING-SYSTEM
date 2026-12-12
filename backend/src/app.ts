@@ -56,6 +56,11 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
+  // Every API response is per-user or changes often: never let a browser or proxy cache it.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', buildRoutes({ db, env, clock, verifyGoogleToken }));
 
   app.use(notFoundHandler);

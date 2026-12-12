@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
 import { createMailer } from './modules/mail/mailer.js';
 import { createMailWorker } from './modules/mail/outbox.js';
+import { pruneRateLimits } from './middleware/rateLimit.js';
 
 const env = loadEnv();
 const db = createPrisma();
@@ -15,11 +16,12 @@ const stopMail = createMailWorker(db, createMailer(env)).start();
 // Housekeeping: drop sessions and links that expired more than a day ago.
 async function prune() {
   const cutoff = new Date(Date.now() - 24 * 3600_000);
-  const [sessions, tokens] = await Promise.all([
+  const [sessions, tokens, limits] = await Promise.all([
     db.session.deleteMany({ where: { expiresAt: { lt: cutoff } } }),
     db.authToken.deleteMany({ where: { expiresAt: { lt: cutoff } } }),
+    pruneRateLimits(db),
   ]);
-  logger.info({ sessions: sessions.count, tokens: tokens.count }, 'pruned expired credentials');
+  logger.info({ sessions: sessions.count, tokens: tokens.count, rateLimits: limits }, 'pruned expired rows');
 }
 const pruneTimer = setInterval(
   () => void prune().catch((err: unknown) => logger.error({ err }, 'prune failed')),

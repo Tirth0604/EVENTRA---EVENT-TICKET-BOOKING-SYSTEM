@@ -1,4 +1,6 @@
-# Local stack: PostgreSQL + API + web (nginx).
+# Local preview of the production build: PostgreSQL + API + web (nginx), on http://localhost only.
+# LOCAL_PREVIEW lets the API start without HTTPS or SMTP; it refuses to run if any address isn't localhost.
+# For a real deployment see docs/operations.md (HTTPS, COOKIE_SECURE=true, SMTP, no LOCAL_PREVIEW).
 #   cp .env.example .env   # then set JWT_SECRET and POSTGRES_PASSWORD
 #   docker compose up --build
 #   docker compose run --rm seed     # optional demo data (refuses NODE_ENV=production)
@@ -31,8 +33,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
       CORS_ORIGINS: http://localhost:8080
-      # Served over plain http locally; set to true behind HTTPS.
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      LOCAL_PREVIEW: 'true'
+      COOKIE_SECURE: 'false'
       APP_URL: http://localhost:8080
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
@@ -50,6 +52,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
     ports:
       - '8080:80'
     depends_on:

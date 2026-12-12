@@ -45,6 +45,12 @@ jobs:
         continue-on-error: true # formatting is advisory
       - run: npm run lint
       - run: npm run typecheck
+      - name: Migration rollback scripts restore the previous schema
+        # pg_dump must be at least the server's major version (17)
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          PGBIN=/usr/lib/postgresql/17/bin ADMIN_URL=postgresql://postgres:postgres@localhost:5432 bash scripts/check-migration-rollbacks.sh
       - name: Backend tests (with coverage)
         run: npm run test:coverage -w backend
       - name: Frontend tests (with coverage)

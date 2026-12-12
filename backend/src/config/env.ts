@@ -22,17 +22,30 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default('Eventra <no-reply@eventra.dev>'),
   /** OAuth client ID from Google Cloud Console. Unset = Google sign-in disabled. */
   GOOGLE_CLIENT_ID: z.string().optional(),
+  /**
+   * Run a production build on this machine only (docker compose on localhost): skips the HTTPS and SMTP
+   * requirements. Refused unless every address is localhost, so it can't weaken a real deployment.
+   */
+  LOCAL_PREVIEW: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
-const isHttps = (u: string) =>
-  u.startsWith('https://') && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(u);
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
+const isHttps = (u: string) => u.startsWith('https://') && !LOCAL.test(u);
 
 /** Settings that have development defaults but must be set deliberately in production. */
 function productionProblems(env: Env, source: NodeJS.ProcessEnv) {
   const problems: string[] = [];
+  if (env.LOCAL_PREVIEW) {
+    const urls = [env.APP_URL, ...env.CORS_ORIGINS.split(',').map((o) => o.trim())];
+    if (urls.every((u) => LOCAL.test(u))) return problems;
+    problems.push('LOCAL_PREVIEW: only allowed when APP_URL and CORS_ORIGINS are all localhost');
+  }
   for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'APP_URL'] as const) {
     if (!source[key]) problems.push(`${key}: required in production`);
   }

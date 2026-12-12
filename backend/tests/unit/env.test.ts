@@ -77,7 +77,6 @@ describe('local preview of a production build', () => {
   });
 
   it('is off unless set, so production checks still apply by default', () => {
-    const { LOCAL_PREVIEW: _ignored, ...rest } = preview;
-    expect(() => loadEnv(rest)).toThrow(/Invalid production configuration/);
+    expect(() => loadEnv({ ...preview, LOCAL_PREVIEW: undefined })).toThrow(/Invalid production configuration/);
   });
 });

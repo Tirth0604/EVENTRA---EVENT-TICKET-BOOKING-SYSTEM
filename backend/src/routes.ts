@@ -7,6 +7,7 @@ import { ok } from './utils/http.js';
 import { createAuthService } from './modules/auth/service.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { authenticate } from './middleware/auth.js';
+import { PgRateLimitStore } from './middleware/rateLimit.js';
 import { createAdminService } from './modules/admin/service.js';
 import { adminRoutes } from './modules/admin/routes.js';
 import { createEventService } from './modules/events/service.js';
@@ -43,7 +44,15 @@ export function buildRoutes({ db, env, clock, verifyGoogleToken }: RouteDeps) {
     }
   });
 
-  router.use('/auth', authRoutes(createAuthService(db, env, verifyGoogleToken), env, requireAuth));
+  router.use(
+    '/auth',
+    authRoutes(
+      createAuthService(db, env, verifyGoogleToken),
+      env,
+      requireAuth,
+      new PgRateLimitStore(db, 'auth:'),
+    ),
+  );
   const bookings = createBookingService(db, clock, env.APP_URL);
   router.use('/events', eventBookingRoutes(bookings, requireAuth));
   const events = createEventService(db, clock, env.APP_URL);
