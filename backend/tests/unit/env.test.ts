@@ -80,3 +80,22 @@ describe('local preview of a production build', () => {
     expect(() => loadEnv({ ...preview, LOCAL_PREVIEW: undefined })).toThrow(/Invalid production configuration/);
   });
 });
+
+describe('production email via Brevo', () => {
+  const prod = {
+    ...base,
+    NODE_ENV: 'production',
+    APP_URL: 'https://tickets.example.com',
+    CORS_ORIGINS: 'https://tickets.example.com',
+    COOKIE_SECURE: 'true',
+    MAIL_FROM: 'Eventra <tickets@example.com>',
+  };
+
+  it('accepts a Brevo API key instead of SMTP settings', () => {
+    expect(loadEnv({ ...prod, BREVO_API_KEY: 'k'.repeat(20) })).toMatchObject({ BREVO_API_KEY: 'k'.repeat(20) });
+  });
+
+  it('still refuses when neither Brevo nor SMTP is configured', () => {
+    expect(() => loadEnv(prod)).toThrow(/SMTP_HOST|BREVO_API_KEY/);
+  });
+});
