@@ -10,3 +10,4 @@ Real `vitest` outcomes recorded at each RED / GREEN step (copied from the termin
 | Login / JWT / roles | GREEN | `vitest run` | 34 passed (one fix to the test harness: mini app lacked cookie-parser) |
 | Event creation | RED | `vitest run tests/integration/events.create.test.ts` | 23 failed / 0 passed (404, route missing) |
 | Event creation | GREEN | `vitest run` | 57 passed / 0 failed |
+| Event retrieval & search | RED | `vitest run tests/integration/events.query.test.ts` | 25 failed / 0 passed (no GET routes yet) |
