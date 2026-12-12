@@ -82,7 +82,7 @@ describe('GET /api/auth/me (JWT authentication)', () => {
 
   it('rejects an expired token with 401', async () => {
     const { user } = await createUser();
-    const expired = signToken(user.id, 'USER', { expiresIn: -10 });
+    const expired = await signToken(user.id, 'USER', { expiresIn: -10 });
     const res = await request(app).get('/api/auth/me').set(bearer(expired));
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('INVALID_TOKEN');

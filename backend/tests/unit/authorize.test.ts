@@ -41,7 +41,7 @@ describe('role authorization middleware', () => {
   it('uses the database role, not a forged token claim', async () => {
     const { user } = await createUser();
     const { signToken } = await import('../fixtures/auth.js');
-    const forged = signToken(user.id, 'ADMIN'); // claim says ADMIN, DB says USER
+    const forged = await signToken(user.id, 'ADMIN'); // claim says ADMIN, DB says USER
     await request(app).post('/admin-only').set(bearer(forged)).expect(403);
   });
 
