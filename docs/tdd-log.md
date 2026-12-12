@@ -11,3 +11,4 @@ Real `vitest` outcomes recorded at each RED / GREEN step (copied from the termin
 | Event creation | RED | `vitest run tests/integration/events.create.test.ts` | 23 failed / 0 passed (404, route missing) |
 | Event creation | GREEN | `vitest run` | 57 passed / 0 failed |
 | Event retrieval & search | RED | `vitest run tests/integration/events.query.test.ts` | 25 failed / 0 passed (no GET routes yet) |
+| Event retrieval & search | GREEN | `vitest run` | 82 passed / 0 failed |

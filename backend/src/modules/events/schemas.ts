@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationSchema } from '../../utils/pagination.js';
 
 export const CATEGORIES = [
   'CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'MUSIC',
@@ -50,3 +51,65 @@ export const createEventSchema = z
   .strict();
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+// ---------- search / listing ----------
+
+const IST_OFFSET = '+05:30';
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+/**
+ * Date filters accept either a date-only value (YYYY-MM-DD, interpreted as a whole day in
+ * Asia/Kolkata, inclusive) or a full ISO 8601 timestamp with offset (exact instant, inclusive).
+ */
+function dateParam(edge: 'start' | 'end') {
+  return z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .refine((s) => DATE_ONLY.test(s) || !Number.isNaN(Date.parse(s)) && /T/.test(s), 'Use YYYY-MM-DD or an ISO 8601 timestamp.')
+      .transform((s) => {
+        if (!DATE_ONLY.test(s)) return { value: new Date(s), exclusive: false };
+        const dayStart = new Date(`${s}T00:00:00${IST_OFFSET}`);
+        if (edge === 'start') return { value: dayStart, exclusive: false };
+        return { value: new Date(dayStart.getTime() + 24 * 60 * 60 * 1000), exclusive: true };
+      })
+      .refine((d) => !Number.isNaN(d.value.getTime()), 'Invalid date.')
+      .optional(),
+  );
+}
+
+const text = z.preprocess(blankToUndefined, z.string().trim().max(100).optional());
+const price = z.preprocess(blankToUndefined, z.coerce.number().int('Price must be a whole number of paise.').min(0, 'Price cannot be negative.').optional());
+
+export const SORT_FIELDS = ['startsAt', 'ticketPrice', 'name', 'seatsAvailable'] as const;
+
+export const searchEventsSchema = z
+  .object({
+    q: text,
+    name: text,
+    venue: text,
+    category: z.preprocess(
+      (v) => (typeof blankToUndefined(v) === 'string' ? String(v).toUpperCase() : undefined),
+      z.enum(CATEGORIES, { errorMap: () => ({ message: 'Unsupported category.' }) }).optional(),
+    ),
+    startDate: dateParam('start'),
+    endDate: dateParam('end'),
+    minPrice: price,
+    maxPrice: price,
+    sortBy: z.enum(SORT_FIELDS, { errorMap: () => ({ message: `sortBy must be one of ${SORT_FIELDS.join(', ')}.` }) }).default('startsAt'),
+    sortOrder: z.enum(['asc', 'desc']).default('asc'),
+    ...paginationSchema,
+  })
+  .superRefine((v, ctx) => {
+    if (v.startDate && v.endDate && v.startDate.value.getTime() > v.endDate.value.getTime()) {
+      ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'End date must be on or after the start date.' });
+    }
+    if (v.minPrice !== undefined && v.maxPrice !== undefined && v.minPrice > v.maxPrice) {
+      ctx.addIssue({ code: 'custom', path: ['maxPrice'], message: 'Maximum price must be greater than or equal to minimum price.' });
+    }
+  });
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+
+export const eventIdSchema = z.object({ id: z.string() });
