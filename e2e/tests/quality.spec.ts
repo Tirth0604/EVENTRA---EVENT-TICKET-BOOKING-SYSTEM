@@ -141,34 +141,62 @@ test('dialogs return focus to the control that opened them', async ({ page, requ
   await expect(cancel).toBeFocused();
 });
 
-test('landing page does not shift layout while loading with reduced motion', async ({ browser, isMobile }) => {
+test('pages do not shift layout while loading (CLS under 0.1, three cold loads each)', async ({ browser, isMobile }) => {
   test.skip(isMobile, 'desktop layout');
-  for (let run = 0; run < 3; run++) {
-    const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
-    await ctx.addInitScript(() => {
-      (window as unknown as { cls: number }).cls = 0;
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) (window as unknown as { cls: number }).cls += e.value;
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
-    const page = await ctx.newPage();
-    await page.goto('/');
-    await page.waitForTimeout(2500);
-    expect(await page.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThan(0.1);
-    await ctx.close();
+  test.setTimeout(180_000);
+  const signedInCtx = await browser.newContext();
+  await login(await signedInCtx.newPage(), USER);
+  const signedIn = await signedInCtx.storageState();
+  await signedInCtx.close();
+  const results: string[] = [];
+  for (const [path, state] of [['/', undefined], ['/login', undefined], ['/register', undefined], ['/terms', undefined], ['/events', signedIn], ['/bookings', signedIn]] as const) {
+    let worst = 0;
+    for (let run = 0; run < 3; run++) {
+      const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }, storageState: state });
+      await ctx.addInitScript(() => {
+        (window as unknown as { cls: number }).cls = 0;
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) (window as unknown as { cls: number }).cls += e.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      const page = await ctx.newPage();
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(1000);
+      worst = Math.max(worst, await page.evaluate(() => (window as unknown as { cls: number }).cls));
+      await ctx.close();
+    }
+    if (worst >= 0.1) results.push(`${path}: ${worst.toFixed(3)}`);
   }
+  expect(results).toEqual([]);
 });
 
-test('dark theme: bookings have no contrast violations', async ({ browser, request, isMobile }) => {
-  test.skip(isMobile, 'covered on desktop');
-  const event = await createEvent(request, 'Dark', 10);
-  await bookViaApi(request, USER, event.id, 1, 49900);
-  const ctx = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'dark' });
-  await ctx.addInitScript(() => localStorage.setItem('eventra-theme', 'dark'));
-  const page = await ctx.newPage();
-  await login(page, USER);
-  await page.goto('/bookings');
-  await page.waitForLoadState('networkidle');
-  await noAxeViolations(page);
-  await ctx.close();
-});
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme} theme: booking states and notices meet contrast (incl. danger buttons, cancelled tickets)`, async ({ browser, request, isMobile }) => {
+    test.skip(isMobile, 'covered on desktop');
+    const event = await createEvent(request, `Contrast${theme}`, 10);
+    await bookViaApi(request, USER, event.id, 1, 49900);
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', colorScheme: theme });
+    await ctx.addInitScript((t) => localStorage.setItem('eventra-theme', t), theme);
+    const page = await ctx.newPage();
+    await login(page, USER);
+    await page.goto('/events?startDate=not-a-date');
+    await page.getByRole('status', { name: 'Ignored filters' }).waitFor();
+    await noAxeViolations(page);
+    await page.goto('/bookings');
+    await page.waitForLoadState('networkidle');
+    await noAxeViolations(page);
+    await page.getByRole('link', { name: event.name }).first().click();
+    await page.getByRole('button', { name: 'Cancel booking' }).waitFor();
+    await noAxeViolations(page); // danger button
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await page.getByRole('alertdialog').waitFor();
+    await page.waitForTimeout(400);
+    await noAxeViolations(page); // danger confirm in the dialog
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel booking' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.waitForLoadState('networkidle');
+    await noAxeViolations(page); // cancelled ticket
+    await ctx.close();
+  });
+}
