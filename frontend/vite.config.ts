@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
@@ -6,8 +6,18 @@ import { fileURLToPath, URL } from 'node:url';
 // The API the dev/preview servers proxy /api to (e2e runs point it at an isolated instance).
 const API_TARGET = process.env.API_PROXY_TARGET ?? 'http://localhost:4000';
 
+/** Preloads the two fonts the first screen uses; their file names are hashed, so they are found in the bundle. */
+const preloadFonts = (): Plugin => ({
+  name: 'eventra-preload-fonts',
+  apply: 'build',
+  transformIndexHtml: (_html, ctx) =>
+    Object.keys(ctx.bundle ?? {})
+      .filter((f) => /(big-shoulders-display|manrope)-latin-wght-normal-.*\.woff2$/.test(f))
+      .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' }, injectTo: 'head' as const })),
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadFonts()],
   envDir: '..', // one .env at the repo root for backend + frontend
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {

@@ -86,21 +86,22 @@ export function createEventService(db: Db, clock: Clock, appUrl: string) {
   }
 
   /**
-   * Tells confirmed ticket holders about a new date, time or venue, in the same transaction.
-   * shortcut: one queued email per booking inside the transaction; fine for thousands of bookings,
-   * move to a background fan-out job if events grow to hundreds of thousands of holders.
+   * Tells confirmed ticket holders about a new date, time or venue, in the same transaction:
+   * one email per person, listing all of their affected bookings.
+   * shortcut: queued inside the transaction; fine for thousands of holders,
+   * move to a background fan-out job if events grow to hundreds of thousands.
    */
   async function notifyHolders(tx: Tx, event: Event) {
     const bookings = await tx.booking.findMany({
       where: { eventId: event.id, status: 'CONFIRMED' },
       include: { user: true },
+      orderBy: { bookedAt: 'asc' },
     });
-    for (const b of bookings) {
-      await enqueueEmail(
-        tx,
-        'event_changed',
-        eventChangedEmail(b.user, { ...b, totalPrice: Number(b.totalPrice), event }, appUrl),
-      );
+    const byUser = new Map<string, typeof bookings>();
+    for (const b of bookings) byUser.set(b.userId, [...(byUser.get(b.userId) ?? []), b]);
+    for (const own of byUser.values()) {
+      const facts = own.map((b) => ({ ...b, totalPrice: Number(b.totalPrice), event }));
+      await enqueueEmail(tx, 'event_changed', eventChangedEmail(own[0]!.user, facts, appUrl));
     }
   }
 

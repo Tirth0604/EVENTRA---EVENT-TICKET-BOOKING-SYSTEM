@@ -1,5 +1,7 @@
 import { lazy } from 'react';
-import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from 'react-router';
+import { Route, createBrowserRouter, createRoutesFromElements } from 'react-router';
+// The DOM RouterProvider wires ReactDOM.flushSync, which URL-state updates rely on (see EventsPage).
+import { RouterProvider } from 'react-router/dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { Toaster } from 'sonner';

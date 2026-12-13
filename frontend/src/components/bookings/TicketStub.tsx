@@ -40,7 +40,7 @@ export function TicketStub({ booking, actions, large, linkTitle = true }: { book
         <div className="perforation absolute inset-x-5 top-0 sm:hidden" style={{ backgroundImage: 'linear-gradient(to right, rgb(35 27 21 / .35) 50%, transparent 0)' }} aria-hidden />
         <div className="perforation-v absolute inset-y-5 left-0 hidden sm:block" style={{ backgroundImage: 'linear-gradient(to bottom, rgb(35 27 21 / .35) 50%, transparent 0)' }} aria-hidden />
         <div>
-          <div className="text-[13px] font-semibold opacity-60">Booking reference</div>
+          <div className="text-[13px] font-semibold opacity-75">Booking reference</div>
           <div className="font-display text-2xl font-black tracking-wide">{booking.bookingReference}</div>
         </div>
         <div className="text-right sm:text-left">

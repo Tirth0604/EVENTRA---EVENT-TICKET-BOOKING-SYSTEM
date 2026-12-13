@@ -8,13 +8,17 @@ import { Logo } from '@/components/brand/Logo';
 import { useOnline } from '@/hooks/useOnline';
 import { ScrollToTop } from './ScrollToTop';
 import { IntroOverlay } from './IntroOverlay';
+import { useIntroPhase } from '@/lib/intro';
 
 export function RootLayout() {
   const { pathname } = useLocation();
   const online = useOnline();
   const reduce = useReducedMotion();
+  const introPlaying = useIntroPhase() === 'playing';
   return (
     <div className="flex min-h-dvh flex-col">
+      {/* While the intro covers the page, nothing behind it can take focus (Tab reaches "Skip intro"). */}
+      <div className="contents" inert={introPlaying}>
       <a href="#main" className="fixed left-4 top-3 z-[60] -translate-y-20 rounded-full bg-sun px-4 py-2 font-semibold text-sun-ink focus:translate-y-0">
         Skip to content
       </a>
@@ -38,6 +42,7 @@ export function RootLayout() {
         </Suspense>
       </main>
       <SiteFooter />
+      </div>
       <IntroOverlay />
     </div>
   );

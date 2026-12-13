@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Dialog as D, AlertDialog as AD } from 'radix-ui';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
@@ -16,6 +16,7 @@ interface ModalProps {
 
 /** Centered dialog on desktop, bottom sheet on mobile. Focus is trapped and restored by Radix. */
 export function Modal({ open, onOpenChange, title, description, children, className }: ModalProps) {
+  const restore = useReturnFocus(open);
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -29,7 +30,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
                 exit={{ opacity: 0 }}
               />
             </D.Overlay>
-            <D.Content asChild forceMount>
+            <D.Content asChild forceMount onCloseAutoFocus={restore}>
               <motion.div
                 className={cn(
                   'fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-surface p-6 ring-1 ring-line sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-[10vh] sm:ml-[calc(min(92vw,520px)/-2)] sm:max-h-[80vh] sm:w-[min(92vw,520px)] sm:rounded-3xl sm:p-8',
@@ -79,11 +80,12 @@ interface ConfirmProps {
 }
 
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, loading, destructive, children }: ConfirmProps) {
+  const restore = useReturnFocus(open);
   return (
     <AD.Root open={open} onOpenChange={onOpenChange}>
       <AD.Portal>
         <AD.Overlay className="fixed inset-0 z-50 bg-[rgb(35_27_21_/_0.45)] backdrop-blur-sm motion-reduce:animate-none data-[state=open]:animate-[fade_.2s_ease]" />
-        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-7 ring-1 ring-line motion-reduce:animate-none data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
+        <AD.Content onCloseAutoFocus={restore} className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-7 ring-1 ring-line motion-reduce:animate-none data-[state=open]:animate-[pop_.28s_var(--ease-stage)]">
           <AD.Title className="font-display text-3xl font-extrabold leading-none">{title}</AD.Title>
           <AD.Description asChild>
             <div className="mt-3 text-[15px] leading-relaxed text-muted">{description}</div>
@@ -108,4 +110,22 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
       </AD.Portal>
     </AD.Root>
   );
+}
+
+/**
+ * Our dialogs open from code (URL state, row actions), not a Radix Trigger, so Radix has nothing to
+ * return focus to and focus fell to <body>. Remember what was focused when the dialog opened.
+ */
+function useReturnFocus(open: boolean) {
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener.current = document.activeElement;
+  }, [open]);
+  return (e: Event) => {
+    if (opener.current?.isConnected) {
+      e.preventDefault();
+      opener.current.focus();
+    }
+    opener.current = null;
+  };
 }

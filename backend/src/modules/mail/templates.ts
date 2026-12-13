@@ -219,24 +219,29 @@ export function bookingCancelledEmail(
   };
 }
 
-export function eventChangedEmail(to: Recipient, b: BookingMailFacts, appUrl: string): MailMessage {
+/** One email per person, however many of their bookings the change affects. */
+export function eventChangedEmail(to: Recipient, bookings: BookingMailFacts[], appUrl: string): MailMessage {
+  const b = bookings[0]!;
   const where = `${b.event.venue}, ${b.event.city}`;
-  const link = `${appUrl}/bookings/${b.id}`;
+  const refs = bookings.map((x) => x.bookingReference).join(', ');
+  const stands = bookings.length === 1 ? `Your booking ${refs} still stands.` : `Your bookings ${refs} still stand.`;
+  const link = bookings.length === 1 ? `${appUrl}/bookings/${b.id}` : `${appUrl}/bookings`;
+  const cancelLine = `If the new details don't work for you, ${CANCEL_TERMS.charAt(0).toLowerCase()}${CANCEL_TERMS.slice(1)}`;
   return {
     to: to.email,
     subject: `Event details changed: ${b.event.name}`,
     text:
-      `Hi ${to.name},\n\nThe organiser changed the date, time or venue of ${b.event.name}. Your booking ${b.bookingReference} still stands.\n\n` +
+      `Hi ${to.name},\n\nThe organiser changed the date, time or venue of ${b.event.name}. ${stands}\n\n` +
       `New time: ${istDateTime(b.event.startsAt)}\nVenue: ${where}\n\n` +
-      `If the new details don't work for you, ${CANCEL_TERMS.charAt(0).toLowerCase()}${CANCEL_TERMS.slice(1)}\n\nView your booking: ${link}\n`,
+      `${cancelLine}\n\nView your ${bookings.length === 1 ? 'booking' : 'bookings'}: ${link}\n`,
     html: layout(
       'Event details changed',
       [
-        `Hi ${esc(to.name)}, the organiser changed the date, time or venue of <strong>${esc(b.event.name)}</strong>. Your booking ${esc(b.bookingReference)} still stands.`,
+        `Hi ${esc(to.name)}, the organiser changed the date, time or venue of <strong>${esc(b.event.name)}</strong>. ${esc(stands)}`,
         `<strong>New time:</strong> ${esc(istDateTime(b.event.startsAt))}<br><strong>Venue:</strong> ${esc(where)}`,
-        esc(`If the new details don't work for you: ${CANCEL_TERMS}`),
+        esc(cancelLine),
       ],
-      { label: 'View booking', url: link },
+      { label: bookings.length === 1 ? 'View booking' : 'View bookings', url: link },
     ),
   };
 }

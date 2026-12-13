@@ -70,14 +70,16 @@ export default function EventsPage() {
   const sort: SortKey = rawSort in SORTS ? (rawSort as SortKey) : 'startsAt:asc';
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
 
-  const update = (patch: Record<string, string | null>, resetPage = true) => {
+  // flushSync: apply the URL change before the next click, so a quick second filter never
+  // builds on stale params (and controlled inputs don't snap back). Not allowed inside effects.
+  const update = (patch: Record<string, string | null>, resetPage = true, sync = true) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
       else next.delete(k);
     }
     if (resetPage) next.delete('page');
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, flushSync: sync });
   };
 
   // Debounced search box → URL
@@ -85,7 +87,7 @@ export default function EventsPage() {
   const debounced = useDebounced(search, 350);
   useEffect(() => setSearch(urlQ), [urlQ]);
   useEffect(() => {
-    if (debounced !== urlQ) update({ q: debounced.trim() || null });
+    if (debounced !== urlQ) update({ q: debounced.trim() || null }, true, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
@@ -136,7 +138,7 @@ export default function EventsPage() {
 
   const clearAll = () => {
     setSearch('');
-    setParams(new URLSearchParams(sort !== 'startsAt:asc' ? { sort } : {}), { replace: true });
+    setParams(new URLSearchParams(sort !== 'startsAt:asc' ? { sort } : {}), { replace: true, flushSync: true });
   };
 
   const data = query.data;

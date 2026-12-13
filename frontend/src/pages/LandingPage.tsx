@@ -244,7 +244,7 @@ function Hero({ base, still, signedIn }: { base: number; still: boolean; signedI
             animate={{ opacity: 1, y: 0 }}
             transition={rise(HERO.copy)}
           >
-            Concerts, matches, plays and talks across India. See exactly how many seats are left, then book in seconds.
+            Concerts, matches, plays and talks across India. See how many seats are left, then book in seconds.
           </motion.p>
           <div className="mt-10 flex flex-wrap gap-3">
             <motion.div initial={still ? false : { opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={rise(HERO.ctas)}>

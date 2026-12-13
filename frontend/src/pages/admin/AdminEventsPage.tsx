@@ -33,18 +33,19 @@ export default function AdminEventsPage() {
   const [seatsFor, setSeatsFor] = useState<AdminEventItem | null>(null);
   const [deleting, setDeleting] = useState<AdminEventItem | null>(null);
 
-  const set = (patch: Record<string, string | null>) => {
+  // flushSync: see EventsPage; not allowed from effects.
+  const set = (patch: Record<string, string | null>, sync = true) => {
     const n = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) {
       if (v) n.set(k, v);
       else n.delete(k);
     }
     if (!('page' in patch)) n.delete('page');
-    setParams(n, { replace: true });
+    setParams(n, { replace: true, flushSync: sync });
   };
 
   useEffect(() => {
-    if (debounced.trim() !== q) set({ q: debounced.trim() || null });
+    if (debounced.trim() !== q) set({ q: debounced.trim() || null }, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 

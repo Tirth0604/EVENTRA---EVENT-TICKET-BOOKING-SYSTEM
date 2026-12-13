@@ -6,28 +6,164 @@ No defects were fixed during this audit; every finding below is recorded with re
 > **Independence caveat.** The same AI assistant wrote most of this codebase earlier in the same session. The checks
 > below were run fresh against the current commit, but a separate human review is still advisable.
 
-## Executive summary
+## Executive summary (after round 2)
 
 | Area | Status | Decisive reasons |
 |---|---|---|
-| Assessment: mandatory functionality | **PASS** | All 11 mandatory endpoints behave as specified (147 API checks, 269 backend tests, real PostgreSQL concurrency tests) |
-| Assessment: mandatory submission deliverables | **FAIL** | `prompts/` empty, `docs/screenshots/` empty, `docs/test-report.md` missing (README links to it), "My AI Usage" still an unedited AI draft (F-02) |
-| Extended features | **PASS with gaps** | Email through Brevo: provider accepted all 9 types; inbox arrival reported by the owner, content not inspected by the auditor. Google sign-in: **BLOCKED** (not configured) |
-| Production readiness | **NOT READY** | Default `docker compose up` crashes the API (F-01); Google sign-in unverified (F-05); no alerting configured (F-06); no HTTPS production deployment exists to test; sender uses a `@gmail.com` address (F-07) |
+| Assessment: mandatory functionality | **PASS** | All 11 mandatory endpoints behave as specified (147 API checks in round 1; 274 backend tests; real PostgreSQL concurrency tests); booking and admin journeys pass in real browsers (round 2) |
+| Assessment: mandatory submission deliverables | **FAIL** | `prompts/` empty, `docs/screenshots/` empty, `docs/test-report.md` missing, "My AI Usage" still an unedited AI draft (F-02). Only the developer can supply these |
+| Extended features | **PASS with gaps** | Real-inbox email verified for 8 of 9 types (round 2); the welcome email was accepted by Brevo but never appeared (F-19). Google sign-in **BLOCKED**: no client ID or test account (F-05) |
+| Production readiness | **NOT READY** | Google sign-in unverified (F-05); no alerting configured (F-06); sender is a `@gmail.com` address that Brevo rewrites (F-07); Brevo click tracking routes reset and verification tokens through a third-party redirector (F-16); welcome email not delivered (F-19); no HTTPS production deployment exists to test. Mocked tests and Brevo accepting requests are not treated as proof |
 
-Findings: **0 Critical, 2 High, 5 Medium, 8 Low.**
+Findings in total: **0 Critical, 2 High, 11 Medium, 14 Low** (round 1 + round 2). Fixed so far: F-01, F-03, F-04, F-15, F-17, F-18, F-20, F-21, F-22, F-23, F-24, F-25.
 
-## Fix status (after the audit)
+## Fix status
 
 | Finding | Status | Regression test | Retest evidence |
 |---|---|---|---|
-| F-01 Docker crash on empty `BREVO_API_KEY` | **Fixed** | `env.test.ts`: empty key counts as unset; production still refuses with no provider | `docker compose up --build --wait` with no key: api healthy, `/api/ready` 200 through nginx, seed ran, admin login 200 |
-| F-15 CI never started the containers | **Fixed** (pending first CI run) | CI Docker job now runs `docker compose up --wait` and checks `/api/ready` | runs on next push |
-| F-03 Horizontal scrolling at 320–390 px | **Fixed** | e2e `narrow phones (320, 375, 390 px)` over `/events`, `/bookings`, `/account`, `/admin`, `/admin/events`, `/admin/events/new` | RED: `/events` +38 px, `/bookings` +5 px, `/admin/events` +74/+19/+4 px; GREEN: 0 everywhere; full e2e 30 passed, 4 skipped |
-| F-04 Demo accounts on `eventra.dev` | **Fixed** | `seed.test.ts`: every seed address ends in `@example.com` | compose seed created `admin@`, `aarav@`, `diya@`, `kabir@example.com` |
+| F-01 Docker crash on empty `BREVO_API_KEY` | **Fixed** (round 1) | `env.test.ts` | compose stack healthy without a key; CI job "Docker stack builds and starts" green on `1fa0832` |
+| F-15 CI never started the containers | **Fixed** | CI runs `docker compose up --wait` + `/api/ready` | CI run 49097876480: success |
+| F-03 Horizontal scrolling at 320–390 px | **Fixed** (round 1) | e2e `narrow phones` | 0 px overflow on six pages |
+| F-04 Demo accounts on `eventra.dev` | **Fixed** (round 1) | `seed.test.ts` | seed creates `@example.com` accounts |
+| F-17 One event-change email per booking | **Fixed** | `events.production.test.ts` "one email per person" | RED: a user with 8 bookings got 8 emails; GREEN: live Brevo run, one email listing both of a user's bookings, read in the inbox |
+| F-18 Quick second filter dropped the first (and controlled inputs lagged) | **Fixed** | e2e `filters chosen one right after another` (desktop and phone sheet) | RED 3/3 and 10/10 in a loop; GREEN 0/10, 6/6 repeated runs. Root cause: URL updates went through a React transition; `flushSync` was silently ignored because `RouterProvider` came from `react-router` instead of `react-router/dom` |
+| F-20 Event-change email copy ("…for you: You can cancel") | **Fixed** | same backend test checks the HTML sentence | inbox copy reads "…don't work for you, you can cancel…" |
+| F-21 During the intro, Tab focused header controls hidden under the overlay | **Fixed** | e2e `intro: the first Tab reaches "Skip intro"` | RED: 8 Tab stops all hidden; GREEN: first Tab = Skip intro (page behind is `inert`) |
+| F-22 Dialogs returned focus to `<body>` | **Fixed** | e2e `dialogs return focus to the control that opened them` | booking dialog and cancel dialog both return focus to their opener |
+| F-23 Layout shift 0.1385 on landing (reduced motion) | **Fixed** | e2e `landing page does not shift layout` (3 cold loads) | cause: web-font swap at ~600 ms; fix: preload the two above-the-fold fonts; CLS < 0.1 on all runs |
+| F-24 Dark theme contrast 4.45:1 on "Booking reference" | **Fixed** | e2e `dark theme: bookings have no contrast violations` | axe 0 violations |
+| F-25 Hero copy "See exactly how many seats are left" | **Fixed** | n/a (copy) | now "See how many seats are left" |
 
-Suites after the fixes: backend 273 passed (95.01 % statements), frontend 78 passed, lint and typecheck clean.
-A local `.env` copied from the old example may still set `SEED_ADMIN_EMAIL=admin@eventra.dev`; change it to `admin@example.com`.
+Suites after round-2 fixes: backend **274 passed** (95.07 % statements, 84.59 % branches); frontend **78 passed**; e2e Chromium + WebKit (iPhone 13) **36 passed, 8 skipped** (desktop-only checks on the phone profile), 0 failed; lint and typecheck clean.
+
+## Round 2 (13 Dec 2026): journeys, real inbox, design, keyboard, boundaries
+
+Base commit `1fa0832`; fixes added after. Two isolated stacks, production mode with `LOCAL_PREVIEW`:
+- **Stack A** (no email provider): API :4100, web :4174, database `eventra_e2e` (seeded with `@example.com` demo users).
+- **Stack B** (Brevo key from the developer's `.env`): API :4102, web :4175, database `eventra_audit_mail`. Test addresses: `+alias` addresses on the developer's second Gmail account (`<owner-gmail-2>`), the Gmail account connected to this session and authorised by its owner for this audit.
+
+### R2.1 Registration → email verification → login (stack B, real browser, real inbox)
+
+| Step | Evidence | Result |
+|---|---|---|
+| Register through `/register` | redirected to `/events`; account page shows "Confirm your email address" | PASS |
+| Welcome email (contains a confirmation link) | outbox `welcome SENT` at 15:59:07 IST; **not found in the inbox** after 25 minutes (searched by recipient and subject "Welcome to Eventra") | **FAIL (F-19)** |
+| "Send a new link" on the account page | UI: "A new link is on its way"; email "Confirm your Eventra email address" in Inbox (Updates) within 1 s | PASS |
+| Click the email's button (Brevo-tracked link) | redirected to `http://localhost:4175/verify-email`; account shows confirmed after login | PASS |
+| Click the same link again | "This confirmation link is invalid or has expired" | PASS (single use) |
+| Log in afterwards | no "not confirmed" prompt | PASS |
+
+### R2.2 Password reset (stack B, real inbox)
+
+Forgot-password form → "Check your inbox" → reset email in Inbox within 1 s ("works once and expires in 30 minutes") → button opens `/reset-password` → new password set → redirected to `/login` → old password refused, new password signs in → reusing the link: "This reset link is invalid or has expired". A "password changed" email also arrived. **PASS.**
+
+### R2.3 Delivered email content (stack B, Gmail)
+
+| Email | Arrived | Content checks |
+|---|---|---|
+| Sign-in alert | Inbox, within seconds | time with IST, device string shown as text, "If this wasn't you" link |
+| Confirm email address | Inbox (Updates) | single-use, 24 h validity stated |
+| Reset password | Inbox | single-use, 30 min validity stated |
+| Password changed | Inbox | sessions signed out stated |
+| Booking confirmed (×3) | Inbox (Updates) | event, full date with year and IST, venue + city, ticket count, total (₹2,398), reference, cancellation rule, no-payment line, link to the booking |
+| Booking cancelled | Inbox (Updates) | reference, seats released, no-payment line |
+| Event details changed | Inbox (Updates) | new time with IST, new venue; a venue containing `<b>&</b> "Hall"` arrived HTML-escaped (`&lt;b&gt;&amp;…`) |
+| Welcome | **not found** | F-19 |
+
+- **Sender identity:** every email shows `<sender>@<account-id>.brevosend.com`, not `<owner-gmail-1>`: Brevo rewrites an unauthenticated `@gmail.com` sender (evidence for F-07).
+- **Spam placement:** all found messages were in Inbox (Primary or Updates). The Gmail connector cannot search spam or messages it classifies as suspicious, so spam placement of the missing welcome email is **NOT TESTED**.
+- **Mobile rendering:** **NOT TESTED** (no phone available to the auditor); HTML is a single 520 px max-width table with inline styles.
+- **Link origin:** plain-text links point at the app origin; HTML buttons go through Brevo's click tracker (F-16).
+- **Collateral (auditor's error):** rescheduling a seeded event during this test sent 21 event-change emails through Brevo to `@example.com` demo addresses (reserved domain; nobody receives them, but they may count as bounces in Brevo). Later email tests used an event booked only by the test alias.
+
+### R2.4 Browser journeys (stack A)
+
+| Journey | Chromium | WebKit |
+|---|---|---|
+| Filters chosen in the UI are written to the URL | PASS | PASS |
+| Reload keeps filters and the same results | PASS | PASS |
+| Open an event, Back returns to the same filtered list; Forward returns to the event | PASS | PASS |
+| Malformed URL (`2027-02-30`, `minPrice=abc`, `sort=evil`): notice, then Clear filters | PASS | PASS |
+| Quick second filter keeps the first | FAIL → fixed (F-18) | FAIL → fixed (F-18) |
+| Session revoked server-side while browsing → sent to `/login` | PASS | PASS |
+| USER opens `/admin/events/new` → `/403` "Staff only" with a link back | PASS | PASS |
+| Admin: create (city "pune" stored as "Pune") → edit price → add seats → history shows Created / Ticket price ₹500 → ₹650 / Seats added → delete | PASS | not run |
+| Book 2 tickets → success page → cancel from booking detail → success URL now shows "Booking cancelled", no calendar button | PASS (stack B) | not run |
+| Full e2e suite (22 tests per engine) | 22 passed | 14 passed, 8 skipped (desktop-only) |
+
+### R2.5 Design and the intro
+
+- **Tokens** light: canvas `#ece4d6`, surface `#f6f1e8`, ink `#1a1714`, forest green `#2e5e4e`; dark: canvas `#151311`, ink `#ece4d6`, green `#86c0a6`. No grayscale filters and no purple tones anywhere on the scrolled landing page in either theme (computed-colour scan of every element).
+- **Visual review of screenshots** (landing full page in both themes, intro frames at 150–3200 ms): ticket mark with orbit ring (500 ms) → wordmark slides out (1300 ms) → header and headline reveal while tickets assemble (2300 ms) → ticket fan with the LIVE stamp and floating cards. Matches the requested beige / black / forest-green identity.
+- **Intro behaviour:** Escape and Skip both end it and set the seen flag; no replay on reload or route change; reduced motion shows content immediately; pointer parallax changes hero transforms; natural run ≈ 2.3 s. Keyboard focus problem F-21 (fixed). Layout shift F-23 (fixed). While the intro plays, pointer clicks land on the overlay (by design; Skip and Escape are available).
+- **axe WCAG 2.1 AA:** 0 violations on landing, `/events`, `/bookings`, `/account` in light; same in dark except `/bookings` (F-24, fixed).
+
+### R2.6 Keyboard-only
+
+| Check | Result |
+|---|---|
+| Login focuses Email on load; sign-in with Tab / type / Enter | PASS |
+| Visible focus on the first 40 Tab stops of `/events` (card links draw a 2 px green ring on `::after`) | PASS |
+| Date filter typed with the keyboard | PASS |
+| Pagination: Next page with Enter | PASS |
+| Ticket quantity with ArrowUp and the "Add one ticket" button | PASS |
+| Focus trapped in the booking dialog (15 Tabs) | PASS |
+| Focus returned to the opener after closing a dialog | FAIL → fixed (F-22) |
+| Confirm a booking with Enter; cancel dialog opens on "Keep booking"; cancel with Enter | PASS |
+| Admin date and time inputs accept keyboard entry; account menu opens with Enter | PASS |
+| Skip link from a fresh load (Chromium) | PASS (round 1) |
+
+### R2.7 Live boundaries (stack A, real PostgreSQL, real clock)
+
+| Check | Observed | Status |
+|---|---|---|
+| Cancel 3 s before start | 200 CANCELLED | PASS |
+| Cancel 0.2 s after start | 409 `CANCELLATION_NOT_ALLOWED`, seats unchanged | PASS |
+| Reschedule later with a confirmed booking | 200, booking still CONFIRMED, 1 notification queued | PASS |
+| Reschedule into the past with a confirmed booking | 409 `RESCHEDULE_NOT_ALLOWED` | PASS |
+| Cancel after a reschedule (new time ahead) | 200 | PASS |
+| Reschedule earlier, then cancel after the new start | 409 (the new time applies) | PASS |
+| Move an event with **no** bookings into the past | 200 (allowed; creation rejects past times) | observation (F-26, Low) |
+| Three events with the same start time: order over 5 requests | identical every time (tie-breaker: id, so not alphabetical) | PASS |
+| Same three, pages of 1 | each exactly once | PASS |
+| Date-only range `2027-05-10` | includes 00:00 and 23:59 IST that day; excludes 23:59 the day before and 00:00 the day after | PASS |
+| Timestamp range equal to a start time | inclusive | PASS |
+| Price limits (paise) | min = price and max = price include; max = price − 1 and min = price + 1 exclude | PASS |
+| Event page left open across the start time | "Review booking" disappears and "already started" shows, without reload | PASS |
+
+### R2.8 New findings (round 2)
+
+**Medium**
+- **F-16 Brevo click and open tracking on security emails.** Every HTML link is rewritten to `…sendibt*.com/tr/cl/…` and a tracking pixel is added. Reset and verification tokens therefore pass through a third-party redirector, and the button no longer shows the app's address. Not fixable in code through the API call used; **developer action:** turn off click and open tracking for transactional email in Brevo, or move to a provider/account setting that allows it per message. Retest: HTML `href` starts with the app origin.
+- **F-17 One event-change email per booking.** Fixed (see Fix status).
+- **F-18 Quick second filter dropped the first.** Fixed (see Fix status). The same pattern in the admin events search was fixed too.
+- **F-19 Welcome email accepted but not delivered.** Brevo accepted it (outbox SENT, first attempt) at the same second as a sign-in alert that arrived; it never appeared in the inbox. Every other type arrived within seconds. Not yet explained: the auditor cannot see Brevo's delivery log or the spam folder. **Developer action:** check Brevo → Transactional → Logs for "Welcome to Eventra" to `<test-alias>@gmail.com` and the Gmail spam folder. Retest: register a new alias and confirm the welcome email arrives.
+- **F-21 Focus hidden under the intro overlay.** Fixed.
+- **F-22 Dialog focus not restored.** Fixed.
+
+**Low**
+- **F-20** Event-change copy glitch. Fixed.
+- **F-23** Layout shift from the font swap. Fixed.
+- **F-24** Dark-theme contrast on the ticket stub. Fixed.
+- **F-25** Hero copy overstated seat-count accuracy. Fixed.
+- **F-26** An event without bookings can be moved into the past through edit, although creation rejects past times. Decide whether that is intended; if not, validate `startsAt > now` on update too.
+- **F-27** Events with equal start times are ordered by internal id, not by name. Deterministic, but not intuitive; add `name` before `id` as a tie-breaker if desired.
+
+### R2.9 Google sign-in
+
+**BLOCKED.** No `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID` is configured and no authorised Google test account was provided. Only the mocked verifier tests (real `google-auth-library` with a locally generated RSA key) have run. Not tested: first sign-up, returning sign-in, linking from the account page, popup cancellation, unavailable provider, wrong origin, replay.
+
+### R2.10 Not tested in round 2 (and why)
+
+- Mobile email rendering and real iOS Safari: no phone available to the auditor.
+- Screen reader: none available; axe and keyboard checks are not a substitute.
+- Firefox locally: crashes on `about:blank` on this machine (passes in CI).
+- Spam placement of the missing welcome email: the Gmail connector cannot search spam.
+- Email-provider outage from the user's point of view: observed only at the outbox level (round 1: three rejected attempts while the IP was blocked, then sent on retry; the triggering requests succeeded).
+
+## Round 1 (detail)
+
+Sections 1–13 below record round 1 at commit `75fed6a`. Statuses there are as found at the time; see Fix status above for what changed since.
 
 ## 1. Environment and exact commit
 
