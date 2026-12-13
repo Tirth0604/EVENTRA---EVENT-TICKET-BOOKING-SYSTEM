@@ -99,3 +99,19 @@ describe('production email via Brevo', () => {
     expect(() => loadEnv(prod)).toThrow(/SMTP_HOST|BREVO_API_KEY/);
   });
 });
+
+describe('empty optional settings (docker compose passes unset variables as "")', () => {
+  it('treats an empty BREVO_API_KEY as not set', () => {
+    const env = loadEnv({ ...base, BREVO_API_KEY: '' });
+    expect(env.BREVO_API_KEY).toBeUndefined();
+  });
+
+  it('still refuses production with an empty BREVO_API_KEY and no SMTP', () => {
+    expect(() =>
+      loadEnv({
+        ...base, NODE_ENV: 'production', APP_URL: 'https://t.example.com', CORS_ORIGINS: 'https://t.example.com',
+        COOKIE_SECURE: 'true', MAIL_FROM: 'Eventra <t@example.com>', BREVO_API_KEY: '',
+      }),
+    ).toThrow(/SMTP_HOST/);
+  });
+});

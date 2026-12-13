@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { bookViaApi, createEvent, login, USER } from './helpers';
+import { ADMIN, bookViaApi, createEvent, login, USER } from './helpers';
 
 async function noAxeViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -81,4 +81,29 @@ test('offline: a booking page says the connection dropped and recovers on retry'
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText(event.name).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeHidden();
+});
+
+// WCAG 1.4.10 Reflow: content must fit 320 CSS px without horizontal scrolling.
+test('narrow phones (320, 375, 390 px): no horizontal scrolling for customers or admins', async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, 'viewport set explicitly');
+  const overflowAt = async (p: typeof page, paths: string[]) => {
+    const out: string[] = [];
+    for (const width of [320, 375, 390]) {
+      await p.setViewportSize({ width, height: 800 });
+      for (const path of paths) {
+        await p.goto(path);
+        await p.waitForLoadState('networkidle');
+        const o = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (o > 0) out.push(`${path} @${width}px +${o}px`);
+      }
+    }
+    return out;
+  };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page, USER);
+  const customer = await overflowAt(page, ['/events', '/bookings', '/account']);
+  const adminPage = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+  await login(adminPage, ADMIN);
+  const admin = await overflowAt(adminPage, ['/admin', '/admin/events', '/admin/events/new']);
+  expect([...customer, ...admin]).toEqual([]);
 });
