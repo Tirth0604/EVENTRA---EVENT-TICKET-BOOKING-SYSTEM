@@ -284,7 +284,7 @@ export default function EventsPage() {
             action={<Button onClick={() => query.refetch()} loading={query.isFetching}>Try again</Button>}
           />
         ) : query.isPending && localErrors.length === 0 ? (
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" role="status" aria-label="Loading events">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" role="status" aria-label="Loading events">
             {Array.from({ length: 6 }, (_, i) => <EventCardSkeleton key={i} />)}
           </div>
         ) : data && data.items.length === 0 ? (
@@ -299,7 +299,7 @@ export default function EventsPage() {
             />
           )
         ) : data ? (
-          <motion.div layout className={cn('grid gap-x-6 gap-y-10 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4', query.isPlaceholderData && 'opacity-60')}>
+          <motion.div layout className={cn('grid grid-cols-1 gap-x-6 gap-y-10 transition-opacity sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4', query.isPlaceholderData && 'opacity-60')}>
             <AnimatePresence mode="popLayout">
               {data.items.map((e, i) => <EventCard key={e.id} event={e} index={i} />)}
             </AnimatePresence>

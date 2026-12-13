@@ -19,9 +19,10 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(465),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  MAIL_FROM: z.string().default('Eventra <no-reply@eventra.dev>'),
+  MAIL_FROM: z.string().default('Eventra <no-reply@example.com>'),
   /** Brevo transactional email API key; used instead of SMTP when set. MAIL_FROM must be a verified Brevo sender. */
-  BREVO_API_KEY: z.string().min(1).optional(),
+  // docker compose passes unset variables as '': treat that as not set.
+  BREVO_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
   /** OAuth client ID from Google Cloud Console. Unset = Google sign-in disabled. */
   GOOGLE_CLIENT_ID: z.string().optional(),
   /**

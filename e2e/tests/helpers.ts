@@ -1,8 +1,8 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /** Demo accounts created by `npm run db:seed` (values come from .env / .env.example). */
-export const ADMIN = { email: process.env.SEED_ADMIN_EMAIL ?? 'admin@eventra.dev', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345' };
-export const USER = { email: 'diya@eventra.dev', password: process.env.SEED_USER_PASSWORD ?? 'User@12345' };
+export const ADMIN = { email: process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345' };
+export const USER = { email: 'diya@example.com', password: process.env.SEED_USER_PASSWORD ?? 'User@12345' };
 
 /** Unique per run, so tests never depend on (or collide with) seed data or earlier runs. */
 export const RUN = Date.now().toString(36).toUpperCase();

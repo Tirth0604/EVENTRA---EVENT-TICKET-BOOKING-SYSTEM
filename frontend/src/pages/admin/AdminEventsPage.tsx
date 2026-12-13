@@ -148,9 +148,9 @@ export default function AdminEventsPage() {
           </div>
 
           {/* Mobile cards */}
-          <ul className="grid gap-3 lg:hidden">
+          <ul className="grid grid-cols-1 gap-3 lg:hidden">
             {items.map((e) => (
-              <li key={e.id} className="rounded-[18px] bg-surface p-4 ring-1 ring-line">
+              <li key={e.id} className="min-w-0 rounded-[18px] bg-surface p-4 ring-1 ring-line">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{e.name}</p>

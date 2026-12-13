@@ -4,7 +4,7 @@
 #   cp .env.example .env   # then set JWT_SECRET and POSTGRES_PASSWORD
 #   docker compose up --build
 #   docker compose run --rm seed     # optional demo data (refuses NODE_ENV=production)
-# Open http://localhost:8080
+# Open http://localhost:8080 (or http://localhost:$WEB_PORT)
 
 services:
   db:
@@ -32,15 +32,15 @@ services:
       DATABASE_URL: postgresql://eventra:${POSTGRES_PASSWORD}@db:5432/eventra?schema=public
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
-      CORS_ORIGINS: http://localhost:8080
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8080}
       LOCAL_PREVIEW: 'true'
       COOKIE_SECURE: 'false'
-      APP_URL: http://localhost:8080
+      APP_URL: http://localhost:${WEB_PORT:-8080}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM:-Eventra <no-reply@eventra.dev>}
+      MAIL_FROM: ${MAIL_FROM:-Eventra <no-reply@example.com>}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
@@ -55,7 +55,7 @@ services:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
         VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
     ports:
-      - '8080:80'
+      - '${WEB_PORT:-8080}:80' # set WEB_PORT if 8080 is taken
     depends_on:
       api:
         condition: service_healthy
@@ -72,7 +72,7 @@ services:
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://eventra:${POSTGRES_PASSWORD}@db:5432/eventra?schema=public
-      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@eventra.dev}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set SEED_ADMIN_PASSWORD in .env}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?set SEED_USER_PASSWORD in .env}
     depends_on:

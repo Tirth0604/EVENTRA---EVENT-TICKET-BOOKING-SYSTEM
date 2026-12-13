@@ -68,8 +68,8 @@ npm run dev:frontend            # http://localhost:5173
 ```
 
 **Demo accounts (seeded, local only):**
-- Admin: `admin@eventra.dev`, with the password from `SEED_ADMIN_PASSWORD`.
-- Customers: `aarav@`, `diya@` and `kabir@eventra.dev`, with the password from `SEED_USER_PASSWORD`.
+- Admin: `admin@example.com`, with the password from `SEED_ADMIN_PASSWORD`.
+- Customers: `aarav@`, `diya@` and `kabir@example.com` (example.com is reserved for examples, so no real person gets their emails), with the password from `SEED_USER_PASSWORD`.
 
 There is no public admin sign-up. Administrators come only from the seed script, or from promoting a user directly in the database.
 

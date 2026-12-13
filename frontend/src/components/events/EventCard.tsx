@@ -65,7 +65,7 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
             <div className="font-display text-lg font-bold uppercase text-fg">{d.month}</div>
           </div>
           <div className="min-w-0">
-            <h3 id={`title-${event.id}`} className="font-display text-[26px] font-extrabold uppercase leading-[0.95]">
+            <h3 id={`title-${event.id}`} className="break-words font-display text-[26px] font-extrabold uppercase leading-[0.95]">
               <Link to={`/events/${event.id}`} className="outline-none after:absolute after:inset-0 after:rounded-[22px] focus-visible:after:outline focus-visible:after:outline-[2.5px] focus-visible:after:outline-[var(--focus)]">
                 {event.name}
               </Link>

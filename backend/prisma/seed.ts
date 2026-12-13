@@ -326,7 +326,7 @@ const EVENTS: Seed[] = [
 ];
 
 async function main() {
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@eventra.dev').toLowerCase();
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345';
   const userPassword = process.env.SEED_USER_PASSWORD ?? 'User@12345';
   const hash = (p: string) => argon2.hash(p, { type: argon2.argon2id });
@@ -335,14 +335,14 @@ async function main() {
     { name: 'Eventra Admin', email: adminEmail, role: 'ADMIN' as const, password: adminPassword },
     {
       name: 'Aarav Mehta',
-      email: 'aarav@eventra.dev',
+      email: 'aarav@example.com',
       role: 'USER' as const,
       password: userPassword,
     },
-    { name: 'Diya Shah', email: 'diya@eventra.dev', role: 'USER' as const, password: userPassword },
+    { name: 'Diya Shah', email: 'diya@example.com', role: 'USER' as const, password: userPassword },
     {
       name: 'Kabir Nair',
-      email: 'kabir@eventra.dev',
+      email: 'kabir@example.com',
       role: 'USER' as const,
       password: userPassword,
     },

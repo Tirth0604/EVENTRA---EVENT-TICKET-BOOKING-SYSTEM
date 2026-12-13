@@ -104,10 +104,20 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker images build
+    name: Docker stack builds and starts
     needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -f backend/Dockerfile --target runtime -t eventra-api .
-      - run: docker build -f frontend/Dockerfile -t eventra-web .
+      # Start the stack exactly as the README documents (no optional email/Google settings),
+      # then prove the API is ready through nginx. Building alone missed a start-up crash once.
+      - name: Start the compose stack
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\nSEED_ADMIN_PASSWORD=Admin@12345\nSEED_USER_PASSWORD=User@12345\n' \
+            "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .env
+          docker compose up --build --detach --wait --wait-timeout 180
+      - name: API ready through the web container
+        run: curl --fail --silent --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/api/ready
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color

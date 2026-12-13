@@ -266,7 +266,7 @@ export const openApiDocument = {
               {
                 action: 'EVENT_UPDATED',
                 changes: { ticketPrice: { from: 50000, to: 60000 } },
-                actor: { email: 'admin@eventra.dev' },
+                actor: { email: 'admin@example.com' },
               },
             ],
           }),

@@ -38,7 +38,7 @@ export default function BookingsPage() {
       <Tabs.Root value={scope} onValueChange={(v) => setParams(v === 'upcoming' ? {} : { tab: v })}>
         <Tabs.List aria-label="Booking status" className="inline-flex rounded-full bg-surface p-1 ring-1 ring-line">
           {TABS.map((t) => (
-            <Tabs.Trigger key={t.value} value={t.value} className={cn('relative rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors', scope === t.value ? 'text-brand-ink' : 'text-muted hover:text-fg')}>
+            <Tabs.Trigger key={t.value} value={t.value} className={cn('relative rounded-full px-4 py-2.5 text-[15px] font-semibold transition-colors sm:px-5', scope === t.value ? 'text-brand-ink' : 'text-muted hover:text-fg')}>
               {scope === t.value && <motion.span layoutId="booking-tab" className="absolute inset-0 rounded-full bg-brand" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
               <span className="relative">{t.label}</span>
             </Tabs.Trigger>
