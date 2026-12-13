@@ -174,7 +174,7 @@ test('pages do not shift layout while loading (CLS under 0.1, three cold loads e
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme} theme: booking states and notices meet contrast (incl. danger buttons, cancelled tickets)`, async ({ browser, request, isMobile }) => {
     test.skip(isMobile, 'covered on desktop');
-    const event = await createEvent(request, `Contrast${theme}`, 10);
+    const event = await createEvent(request, theme === 'light' ? 'LtCont' : 'DkCont', 10);
     await bookViaApi(request, USER, event.id, 1, 49900);
     const ctx = await browser.newContext({ reducedMotion: 'reduce', colorScheme: theme });
     await ctx.addInitScript((t) => localStorage.setItem('eventra-theme', t), theme);
@@ -182,11 +182,15 @@ for (const theme of ['light', 'dark'] as const) {
     await login(page, USER);
     await page.goto('/events?startDate=not-a-date');
     await page.getByRole('status', { name: 'Ignored filters' }).waitFor();
+    await page.waitForLoadState('networkidle');
+    // event cards fade in (opacity is kept even with reduced motion); measure the settled page
+    await expect.poll(() => page.locator('article').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
     await noAxeViolations(page);
     await page.goto('/bookings');
     await page.waitForLoadState('networkidle');
     await noAxeViolations(page);
-    await page.getByRole('link', { name: event.name }).first().click();
+    const href = await page.locator('a[href^="/bookings/"]', { hasText: event.name }).first().getAttribute('href');
+    await page.goto(href!);
     await page.getByRole('button', { name: 'Cancel booking' }).waitFor();
     await noAxeViolations(page); // danger button
     await page.getByRole('button', { name: 'Cancel booking' }).click();

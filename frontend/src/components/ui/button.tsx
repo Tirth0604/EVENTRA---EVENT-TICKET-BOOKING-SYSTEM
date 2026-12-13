@@ -13,7 +13,7 @@ const buttonVariants = cva(
         secondary: 'bg-raised text-fg ring-1 ring-inset ring-line hover:bg-line',
         ghost: 'text-fg hover:bg-raised',
         outline: 'text-fg ring-1 ring-inset ring-fg/35 hover:ring-fg',
-        danger: 'bg-bad text-white hover:brightness-110',
+        danger: 'bg-bad text-bad-ink hover:brightness-110',
         sun: 'bg-sun text-sun-ink hover:brightness-105',
       },
       size: {

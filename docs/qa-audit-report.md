@@ -30,11 +30,29 @@ Findings in total: **0 Critical, 2 High, 11 Medium, 14 Low** (round 1 + round 2)
 | F-20 Event-change email copy ("…for you: You can cancel") | **Fixed** | same backend test checks the HTML sentence | inbox copy reads "…don't work for you, you can cancel…" |
 | F-21 During the intro, Tab focused header controls hidden under the overlay | **Fixed** | e2e `intro: the first Tab reaches "Skip intro"` | RED: 8 Tab stops all hidden; GREEN: first Tab = Skip intro (page behind is `inert`) |
 | F-22 Dialogs returned focus to `<body>` | **Fixed** | e2e `dialogs return focus to the control that opened them` | booking dialog and cancel dialog both return focus to their opener |
-| F-23 Layout shift 0.1385 on landing (reduced motion) | **Fixed** | e2e `landing page does not shift layout` (3 cold loads) | cause: web-font swap at ~600 ms; fix: preload the two above-the-fold fonts; CLS < 0.1 on all runs |
-| F-24 Dark theme contrast 4.45:1 on "Booking reference" | **Fixed** | e2e `dark theme: bookings have no contrast violations` | axe 0 violations |
+| F-23 Layout shift on page load | **Fixed** (completed in round 3) | e2e `pages do not shift layout` (six pages, three cold loads each) | landing: font swap → fonts preloaded; other pages: footer jump → main area one screen tall; production CLS ≤ 0.0008 everywhere |
+| F-24 Contrast | **Fixed** (completed in round 3) | e2e contrast tests in both themes | 52/52 axe scans clean (incl. dark danger buttons, cancelled tickets, notice) |
 | F-25 Hero copy "See exactly how many seats are left" | **Fixed** | n/a (copy) | now "See how many seats are left" |
 
 Suites after round-2 fixes: backend **274 passed** (95.07 % statements, 84.59 % branches); frontend **78 passed**; e2e Chromium + WebKit (iPhone 13) **36 passed, 8 skipped** (desktop-only checks on the phone profile), 0 failed; lint and typecheck clean.
+
+## Round 3: making F-20, F-22, F-23, F-24 and F-25 complete
+
+CI failed after round 2 (run on `b9d655b`, Playwright job): the layout-shift test measured **0.105** on the landing page.
+Cause: CI ran e2e against the Vite dev server, where the production-only font preload does not exist. Each fix was
+then re-checked everywhere it applies, not only where it was first found.
+
+| Fix | Wider check | Result before → after |
+|---|---|---|
+| F-22 focus return | 15 dialogs and menus: booking dialog (Escape, Close), cancel dialog on My bookings (Keep, Escape) and booking detail, account menu, phone filter sheet (Escape, "Show N events"), phone navigation menu, admin Add seats and Delete (list and form), admin unsaved-changes guard | 15/15 return focus to their opener (no change needed) |
+| F-23 layout shift | 8 pages × 3 cold loads, dev server and production build; slow 4G + 4× CPU phone loads | **Not complete:** production `/login` and `/register` up to 0.30, `/events` 0.16, `/terms` 0.13 (the footer jumped when lazily loaded page content arrived). **After:** main area at least one screen tall, so the footer starts below the fold → production CLS ≤ 0.0008 on every page; slow 4G 0.0000. E2E now runs against the production build (`vite build` + `preview`), locally and in CI |
+| F-24 contrast | axe WCAG 2.1 AA on 26 pages, states and dialogs × 2 themes (52 scans), including admin pages, 403/404, booking success, cancelled bookings, the ignored-filter notice, open dialogs | **5 more failures:** dark-theme danger buttons (white on `#f08a80`, 2.42:1) on booking detail and in the cancel dialog; cancelled tickets drawn at 75 % opacity; "Clear filters" in the ignored-filter notice (4.42:1). **After:** a theme-aware on-danger text colour (`--bad-ink`), no opacity on cancelled tickets (badge + strikethrough remain), notice text in the normal ink → 52/52 scans clean |
+| F-20 / F-25 copy | sweep of all frontend copy and email templates for "exactly", "instant(ly)", "real-time", "live seat/count/availability", "guaranteed", "attended", "pick your seat(s)", "seat map", payment claims | no remaining hits (one code comment only) |
+
+Regression tests added: six-page layout-shift test (three cold loads each); contrast in both themes across the notice, a booking, the danger buttons, the cancel dialog and a cancelled ticket.
+Known and accepted: the landing page still shifts (0.146) **on the Vite dev server only**, where fonts are not preloaded; users only ever get the production build.
+
+Suites after round 3: frontend 78 passed; e2e Chromium + WebKit (iPhone 13) **37 passed, 9 skipped**, 0 failed; lint and typecheck clean. Backend unchanged since round 2 (274 passed).
 
 ## Round 2 (13 Dec 2026): journeys, real inbox, design, keyboard, boundaries
 

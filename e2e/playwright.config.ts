@@ -2,10 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * End-to-end smoke tests against the real API and a seeded database.
- * Locally the dev servers are reused if already running; in CI they are started here.
+ * The web app is the production build (vite build + preview): tests check what ships, including
+ * layout-shift and font loading, which differ in the dev server. The API runs from source.
  * Prerequisite: `npm run db:migrate -w backend && npm run db:seed -w backend`.
  */
-const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
+const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:4173';
 
 export default defineConfig({
   testDir: './tests',
@@ -28,6 +29,6 @@ export default defineConfig({
     ? undefined
     : [
         { command: 'npm run dev:backend', cwd: '..', url: 'http://localhost:4000/api/health', reuseExistingServer: !process.env.CI, timeout: 120_000 },
-        { command: 'npm run dev:frontend', cwd: '..', url: BASE_URL, reuseExistingServer: !process.env.CI, timeout: 120_000 },
+        { command: 'npm run build -w frontend && npm run preview -w frontend -- --port 4173 --strictPort', cwd: '..', url: BASE_URL, reuseExistingServer: !process.env.CI, timeout: 240_000 },
       ],
 });

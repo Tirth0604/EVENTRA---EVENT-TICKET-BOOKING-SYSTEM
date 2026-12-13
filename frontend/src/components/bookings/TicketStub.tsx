@@ -18,7 +18,7 @@ export function TicketStub({ booking, actions, large, linkTitle = true }: { book
   const state = bookingState(booking);
   const cancelled = booking.status === 'CANCELLED';
   return (
-    <div className={cn('grid drop-shadow-[0_18px_30px_rgb(var(--shadow)/0.14)] sm:grid-cols-[1fr_auto]', cancelled && 'opacity-75')}>
+    <div className={cn('grid drop-shadow-[0_18px_30px_rgb(var(--shadow)/0.14)] sm:grid-cols-[1fr_auto]')}>
       <div className="notch-b sm:notch-r flex overflow-hidden rounded-t-[22px] bg-surface sm:rounded-l-[22px] sm:rounded-tr-none">
         <Poster src={booking.event.imageUrl} alt="" code={booking.event.eventCode} category={booking.event.category} width={360} className={cn('hidden shrink-0 sm:block', large ? 'w-56' : 'w-40')} />
         <div className="min-w-0 flex-1 p-5 sm:p-6">

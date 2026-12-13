@@ -264,7 +264,7 @@ export default function EventsPage() {
       </div>
 
       {ignored.length > 0 && (
-        <p role="status" aria-label="Ignored filters" className="mt-3 rounded-xl bg-sun-fg/10 px-4 py-3 text-sm font-semibold text-sun-fg ring-1 ring-sun-fg/40">
+        <p role="status" aria-label="Ignored filters" className="mt-3 rounded-xl bg-sun-fg/10 px-4 py-3 text-sm font-semibold text-fg ring-1 ring-sun-fg/40">
           This link had an invalid {ignored.join(' and ')}, so {ignored.length === 1 ? 'it was' : 'they were'} ignored.{' '}
           <button type="button" onClick={clearAll} className="underline underline-offset-4">Clear filters</button>
         </p>

@@ -29,7 +29,9 @@ export function RootLayout() {
           <WifiOff className="size-4" /> You’re offline. Bookings and searches will work again once you reconnect.
         </div>
       )}
-      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+      {/* At least a screen tall (minus the 4rem header): the footer starts below the fold, so it can't
+          visibly jump when a lazily loaded page arrives (that was the main source of layout shift). */}
+      <main id="main" tabIndex={-1} className="min-h-[calc(100dvh-4rem)] flex-1 outline-none">
         <Suspense fallback={<FullPageLoader />}>
           <motion.div
             key={pathname.startsWith('/admin') ? '/admin' : pathname}

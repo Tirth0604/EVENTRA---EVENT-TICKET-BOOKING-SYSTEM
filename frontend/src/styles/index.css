@@ -26,6 +26,7 @@
   --blush: #e2d8c7;
   --ok: #2e5e4e;
   --bad: #9e2b25; /* oxblood */
+  --bad-ink: #ffffff; /* text on oxblood */
   --focus: #2e5e4e;
   --shadow: 60 45 30;
   color-scheme: light;
@@ -47,6 +48,7 @@
   --blush: #2a2622;
   --ok: #86c0a6;
   --bad: #f08a80;
+  --bad-ink: #151311; /* white on this light red is only 2.4:1 */
   --focus: #86c0a6;
   --shadow: 0 0 0;
   color-scheme: dark;
@@ -68,6 +70,7 @@
   --color-blush: var(--blush);
   --color-ok: var(--ok);
   --color-bad: var(--bad);
+  --color-bad-ink: var(--bad-ink);
 
   --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
   --font-sans: 'Manrope Variable', system-ui, sans-serif;
