@@ -45,6 +45,7 @@ export const EventCard = forwardRef<HTMLElement, { event: EventItem; index?: num
           code={event.eventCode}
           category={event.category}
           width={560}
+          priority={index < 2}
           className="aspect-[4/3] rounded-t-[22px]"
           imgClassName="transition-transform duration-700 ease-[var(--ease-stage)] group-hover:scale-[1.06]"
         />

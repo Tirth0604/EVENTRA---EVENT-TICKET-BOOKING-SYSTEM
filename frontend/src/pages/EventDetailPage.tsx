@@ -138,7 +138,7 @@ function EventDetail({ event, checkedAt, openBooking, setOpenBooking }: { event:
     <article className="pb-28 lg:pb-0">
       {/* Poster hero */}
       <div className="relative">
-        <Poster src={event.imageUrl} alt={`${event.name} at ${event.venue}`} code={event.eventCode} category={event.category} width={1600} eager className="h-[48vh] min-h-[320px] w-full sm:h-[58vh]" />
+        <Poster src={event.imageUrl} alt={`${event.name} at ${event.venue}`} code={event.eventCode} category={event.category} width={1600} priority className="h-[48vh] min-h-[320px] w-full sm:h-[58vh]" />
         <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/40 to-canvas/10" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-[1400px] px-5 pb-8 sm:px-8">

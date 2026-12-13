@@ -19,9 +19,11 @@ export function sized(url: string, w: number) {
  * drawn from the event code instead, so cards never show a broken image.
  */
 export function Poster({
-  src, alt, code, category, className, imgClassName, width = 800, eager,
+  src, alt, code, category, className, imgClassName, width = 800, eager, priority,
 }: {
   src: string | null; alt: string; code: string; category: Category; className?: string; imgClassName?: string; width?: number; eager?: boolean;
+  /** Likely the largest thing on screen: fetch it first. */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const seed = [...code].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -33,7 +35,8 @@ export function Poster({
           srcSet={`${sized(src, Math.round(width / 2))} ${Math.round(width / 2)}w, ${sized(src, width)} ${width}w, ${sized(src, width * 2)} ${width * 2}w`}
           sizes={`(max-width: 640px) 100vw, ${width}px`}
           alt={alt}
-          loading={eager ? 'eager' : 'lazy'}
+          loading={eager || priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           onError={() => setFailed(true)}
           className={cn('size-full object-cover', imgClassName)}

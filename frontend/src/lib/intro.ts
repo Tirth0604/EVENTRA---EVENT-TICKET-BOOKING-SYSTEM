@@ -50,6 +50,8 @@ function initialPhase(): Phase {
     if (window.location.pathname !== '/') return 'idle';
     if (sessionStorage.getItem(SEEN_KEY)) return 'idle';
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'idle';
+    // Slow network or device: the app already took a while to start, so show the content now.
+    if (performance.now() > 2000) return 'idle';
   } catch {
     return 'idle';
   }

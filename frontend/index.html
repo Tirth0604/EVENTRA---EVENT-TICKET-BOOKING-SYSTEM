@@ -10,7 +10,12 @@
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app starts (seconds on a slow connection); React replaces it. -->
+      <div style="min-height:100vh;display:grid;place-items:center;background:var(--canvas,#ece4d6);color:var(--fg,#1a1714);font-family:system-ui,sans-serif">
+        <p style="margin:0;font-size:1.1rem;font-weight:600;letter-spacing:.02em">Eventra is loading…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
