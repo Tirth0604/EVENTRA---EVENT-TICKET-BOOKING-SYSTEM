@@ -64,3 +64,19 @@ test('a regular user cannot open the admin area', async ({ page }) => {
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/403$/);
 });
+
+test('filters chosen one right after another all stay applied', async ({ page }) => {
+  await login(page, USER);
+  await page.goto('/events');
+  await page.waitForLoadState('networkidle');
+  const city = page.getByRole('combobox', { name: 'City' }).first();
+  const options = await city.locator('option').allInnerTexts();
+  await city.selectOption({ label: options.find((o) => /^Mumbai/.test(o))! });
+  await page.waitForURL(/city=Mumbai/);
+  // Click straight away, as a quick user would, before the page has re-rendered.
+  await page.getByLabel('Only show events with seats left').first().click();
+  await page.waitForURL(/available=true/);
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).searchParams.get('city')).toBe('Mumbai');
+  expect(new URL(page.url()).searchParams.get('available')).toBe('true');
+});

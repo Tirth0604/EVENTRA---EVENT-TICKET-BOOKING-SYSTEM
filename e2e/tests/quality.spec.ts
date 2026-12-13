@@ -107,3 +107,68 @@ test('narrow phones (320, 375, 390 px): no horizontal scrolling for customers or
   const admin = await overflowAt(adminPage, ['/admin', '/admin/events', '/admin/events/new']);
   expect([...customer, ...admin]).toEqual([]);
 });
+
+test('intro: the first Tab reaches "Skip intro", never a control hidden under the overlay', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard check');
+  await page.goto('/');
+  const skip = page.getByRole('button', { name: 'Skip intro' });
+  await skip.waitFor();
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+});
+
+test('dialogs return focus to the control that opened them', async ({ page, request, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard check');
+  const event = await createEvent(request, 'Focus', 10);
+  await bookViaApi(request, USER, event.id, 1, 49900);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page, USER);
+  await page.goto(`/events/${event.id}`);
+  const review = page.getByRole('button', { name: 'Review booking' }).filter({ visible: true }).first();
+  await review.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', { name: 'Confirm your booking' }).waitFor();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(review).toBeFocused();
+
+  await page.goto('/bookings');
+  const cancel = page.getByRole('button', { name: 'Cancel booking' }).first();
+  await cancel.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep booking' }).click();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await expect(cancel).toBeFocused();
+});
+
+test('landing page does not shift layout while loading with reduced motion', async ({ browser, isMobile }) => {
+  test.skip(isMobile, 'desktop layout');
+  for (let run = 0; run < 3; run++) {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript(() => {
+      (window as unknown as { cls: number }).cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) (window as unknown as { cls: number }).cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await page.waitForTimeout(2500);
+    expect(await page.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThan(0.1);
+    await ctx.close();
+  }
+});
+
+test('dark theme: bookings have no contrast violations', async ({ browser, request, isMobile }) => {
+  test.skip(isMobile, 'covered on desktop');
+  const event = await createEvent(request, 'Dark', 10);
+  await bookViaApi(request, USER, event.id, 1, 49900);
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await ctx.addInitScript(() => localStorage.setItem('eventra-theme', 'dark'));
+  const page = await ctx.newPage();
+  await login(page, USER);
+  await page.goto('/bookings');
+  await page.waitForLoadState('networkidle');
+  await noAxeViolations(page);
+  await ctx.close();
+});

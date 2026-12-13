@@ -101,6 +101,32 @@ describe('event change notifications', () => {
     expect(outbox[0]!.text).toContain('Moved Show');
   });
 
+  it('sends one email per person, listing every affected booking, not one per booking', async () => {
+    const event = await createEvent({ name: 'Twice Booked', startsAt: inFuture(5 * DAY) });
+    const fan = await createUser({ email: 'fan@example.com' });
+    const refs: string[] = [];
+    for (const tickets of [1, 2]) {
+      const r = await request(app).post(`/api/events/${event.id}/book`).set(bearer(fan.token)).send({ tickets }).expect(201);
+      refs.push(r.body.data.booking.bookingReference);
+    }
+    await flush();
+    outbox.splice(0);
+
+    await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(bearer(admin.token))
+      .send({ venue: 'New Hall' })
+      .expect(200);
+    await flush();
+    expect(outbox.map((m) => m.to)).toEqual(['fan@example.com']);
+    for (const ref of refs) {
+      expect(outbox[0]!.text).toContain(ref);
+      expect(outbox[0]!.html).toContain(ref);
+    }
+    // copy reads as one sentence in both parts
+    expect(outbox[0]!.html).toContain('If the new details don&#39;t work for you, you can cancel');
+  });
+
   it('does not email anyone for changes that do not affect attendance', async () => {
     const event = await createEvent();
     await request(app)
